@@ -138,8 +138,15 @@ export async function criarProduto(
     for (const eixo of eixosExtras) {
       const valor = porSlug.get(eixo.slug);
       if (!valor) throw new ErroProduto('eixos_invalidos');
-      const valorId = await garantirValor(eixo.eixo_id, valor);
-      sufixos.push(valor.toUpperCase());
+      // PR14a: o extra referencia o valor pelo código ("SLI") ou pelo nome; o sufixo do QR é o código, se houver.
+      const achado = await c.query(
+        `SELECT id, codigo FROM valores_eixo
+          WHERE eixo_id = $1 AND (codigo = upper($2) OR lower(btrim(nome)) = lower(btrim($2)))
+          ORDER BY (codigo = upper($2)) DESC NULLS LAST LIMIT 1`,
+        [eixo.eixo_id, valor],
+      );
+      const valorId = achado.rowCount === 1 ? (achado.rows[0].id as string) : await garantirValor(eixo.eixo_id, valor);
+      sufixos.push(((achado.rows[0]?.codigo as string | null | undefined) ?? valor).toUpperCase());
       valorIdsExtras.push({ eixo_id: eixo.eixo_id, valor_id: valorId });
     }
 

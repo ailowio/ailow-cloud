@@ -125,9 +125,9 @@ export async function registrarRotasEixosGrade(app: FastifyInstance, deps: Deps,
           `SELECT id, nome, slug, tipo_valor, sistema, ativo FROM eixos_grade ORDER BY sistema DESC, seq, lower(nome)`,
         );
         const valores = await c.query(
-          `SELECT id, eixo_id, nome, amostra, ativa FROM valores_eixo ORDER BY seq`,
+          `SELECT id, eixo_id, nome, amostra, ativa, codigo FROM valores_eixo ORDER BY seq`,
         );
-        const porEixo = new Map<string, { id: string; nome: string; amostra: string | null; ativa: boolean }[]>();
+        const porEixo = new Map<string, { id: string; nome: string; amostra: string | null; ativa: boolean; codigo: string | null }[]>();
         for (const v of valores.rows) {
           const lista = porEixo.get(v.eixo_id as string) ?? [];
           lista.push({
@@ -135,6 +135,7 @@ export async function registrarRotasEixosGrade(app: FastifyInstance, deps: Deps,
             nome: v.nome as string,
             amostra: (v.amostra as string | null) ?? null,
             ativa: v.ativa as boolean,
+            codigo: (v.codigo as string | null) ?? null,
           });
           porEixo.set(v.eixo_id as string, lista);
         }
@@ -223,16 +224,16 @@ export async function registrarRotasEixosGrade(app: FastifyInstance, deps: Deps,
           const tipo = eixo.rows[0].tipo_valor as TipoValorEixo;
           let nome: string;
           try {
-            nome = validarNomeValorEixo(tipo, request.body.nome);
+            nome = validarNomeValorEixo(tipo, request.body.nome, request.body.codigo);
           } catch {
             return 'invalido' as const;
           }
           const amostra = tipo === 'cor' ? (request.body.amostra ?? null) : null;
           if (tipo !== 'cor' && request.body.amostra != null) return 'invalido' as const;
           const r = await c.query(
-            `INSERT INTO valores_eixo (empresa_id, eixo_id, nome, amostra, criado_em)
-             VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-            [s.empresaId, eixoId, nome, amostra, agora()],
+            `INSERT INTO valores_eixo (empresa_id, eixo_id, nome, amostra, codigo, criado_em)
+             VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+            [s.empresaId, eixoId, nome, amostra, request.body.codigo ?? null, agora()],
           );
           const novo = r.rows[0].id as string;
           await registrarEvento(c, {
@@ -276,7 +277,7 @@ export async function registrarRotasEixosGrade(app: FastifyInstance, deps: Deps,
       try {
         const res = await withEmpresa(pool, s.empresaId, async (c) => {
           const atual = await c.query(
-            `SELECT v.id, e.tipo_valor FROM valores_eixo v
+            `SELECT v.id, v.codigo, e.tipo_valor FROM valores_eixo v
              JOIN eixos_grade e ON e.id = v.eixo_id WHERE v.id = $1 FOR UPDATE`,
             [id],
           );
@@ -284,7 +285,8 @@ export async function registrarRotasEixosGrade(app: FastifyInstance, deps: Deps,
           const tipo = atual.rows[0].tipo_valor as TipoValorEixo;
           let nome: string;
           try {
-            nome = validarNomeValorEixo(tipo, request.body.nome);
+            // O código gravado não muda; é ele que libera o nome longo.
+            nome = validarNomeValorEixo(tipo, request.body.nome, atual.rows[0].codigo as string | null);
           } catch {
             return 'invalido' as const;
           }

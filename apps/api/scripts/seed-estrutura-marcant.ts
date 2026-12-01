@@ -23,7 +23,11 @@ const CATEGORIAS: { nome: string; atributos: string[] }[] = [
 ];
 
 const TACAS = ['A', 'B', 'C', 'D'] as const;
-const MODELAGENS = ['Slim', 'Plus'] as const;
+// PR14a: nome legível + código curto (sufixo do QR).
+const MODELAGENS = [
+  { nome: 'Slim', codigo: 'SLI' },
+  { nome: 'Plus', codigo: 'PLU' },
+] as const;
 
 // D-P3 / PR05: tabela de medidas da Marcant (cm). Tamanho = código usado no SKU; equivalência numérica entre parênteses.
 // Cada linha: [tamanho, embaixo_busto, busto, cintura, quadril]; null = sem medida ("-").
@@ -144,9 +148,16 @@ async function main() {
       );
       // ADR 020 (D-P1): Modelagem na biblioteca, NÃO ligada às categorias (o Dono liga onde fizer sentido).
       await c.query(
-        `INSERT INTO valores_eixo (empresa_id, eixo_id, nome, criado_em)
-         SELECT $1, $2, nome, $4 FROM unnest($3::text[]) AS t(nome) ON CONFLICT DO NOTHING`,
-        [empresaId, idModelagem, [...MODELAGENS], agora],
+        `INSERT INTO valores_eixo (empresa_id, eixo_id, nome, codigo, criado_em)
+         SELECT $1, $2, nome, codigo, $5 FROM unnest($3::text[], $4::text[]) AS t(nome, codigo) ON CONFLICT DO NOTHING`,
+        [empresaId, idModelagem, MODELAGENS.map((m) => m.nome), MODELAGENS.map((m) => m.codigo), agora],
+      );
+      // Semente antiga (sem código): completa o código sem sobrescrever o que já existe.
+      await c.query(
+        `UPDATE valores_eixo v SET codigo = t.codigo
+           FROM unnest($2::text[], $3::text[]) AS t(nome, codigo)
+          WHERE v.eixo_id = $1 AND v.nome = t.nome AND v.codigo IS NULL`,
+        [idModelagem, MODELAGENS.map((m) => m.nome), MODELAGENS.map((m) => m.codigo)],
       );
 
       for (const cat of CATEGORIAS) {
