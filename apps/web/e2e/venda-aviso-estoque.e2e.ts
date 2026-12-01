@@ -63,10 +63,11 @@ test('VN-A4: sem estoque na Lista (toque no card e +) vira toast de 5 s dentro d
 
   // 2ª peça pelo + do card; toques repetidos não empilham toasts.
   const mais = page.getByRole('button', { name: /^Mais / });
+  await mais.click();
+  await mais.click();
+  await mais.click();
+  // Cada toque recria o toast (um por vez): os 5 s contam a partir do último toque.
   const t1 = Date.now();
-  await mais.click();
-  await mais.click();
-  await mais.click();
   await expect(toast(page)).toHaveCount(1);
   const duracaoMais = await conferirToast(page, 'toast-mais');
   const total2 = Date.now() - t1;
