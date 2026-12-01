@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Box, Button, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
+import { IconBan, IconCurrencyReal, IconPercentage } from '@tabler/icons-react';
 import type { FormaPagamento, VendaFinalizar } from '@ailow/shared';
 import { calcularFechamento, normalizarCelular, totaisDaVenda } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
@@ -135,19 +136,30 @@ export function Fechamento(props: {
       {digitos === null && celular.trim() !== '' && <Text c="red">Celular com DDD e 9 dígitos, como (11) 91234-5678.</Text>}
 
       <Text fw={650}>Desconto</Text>
-      <Stack gap="xs">
+      <SimpleGrid cols={3} spacing="xs" data-desconto-modos>
         {(
           [
-            ['nenhum', 'Nenhum'],
-            ['percentual', 'Percentual'],
-            ['valor', 'Reais'],
+            ['nenhum', 'Nenhum', 'Sem desconto', IconBan],
+            ['percentual', '%', 'Desconto percentual', IconPercentage],
+            ['valor', 'R$', 'Desconto em reais', IconCurrencyReal],
           ] as const
-        ).map(([id, rotulo]) => (
-          <Button key={id} h={48} variant={modo === id ? 'filled' : 'default'} onClick={() => setModo(id)} aria-pressed={modo === id}>
+        ).map(([id, rotulo, descricao, Icone]) => (
+          <Button
+            key={id}
+            h={48}
+            px={2}
+            fz="sm"
+            variant={modo === id ? 'filled' : 'default'}
+            onClick={() => setModo(id)}
+            aria-pressed={modo === id}
+            title={descricao}
+            leftSection={<Icone size={16} stroke={1.75} aria-hidden />}
+            styles={{ section: { marginInlineEnd: 4 } }}
+          >
             {rotulo}
           </Button>
         ))}
-      </Stack>
+      </SimpleGrid>
       {modo === 'percentual' && (
         <TextInput size="lg" label="Percentual" inputMode="numeric" autoComplete="off" value={percentual} onChange={(e) => setPercentual(e.currentTarget.value)} />
       )}
