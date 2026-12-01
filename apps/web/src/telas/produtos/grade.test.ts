@@ -8,6 +8,8 @@ import {
   adicionarTamanho,
   alternarCor,
   alternarTamanho,
+  alternarTamanhoExclusivo,
+  TAMANHO_UNICO,
   chaveSku,
   combinacoes,
   inteiroOuNulo,
@@ -176,5 +178,32 @@ describe('grupos de tamanho a partir da configuração', () => {
 
   it('as cores sugeridas são as cores padrão da empresa nova (mesma lista da API)', () => {
     expect(CORES_SUGERIDAS).toEqual(CORES_PADRAO.map((c) => c.nome));
+  });
+});
+
+// PR10: "Tamanho único" (U) é exclusivo: ou ele, ou os demais tamanhos.
+describe('Tamanho único é exclusivo (PR10)', () => {
+  it('marcar o único desmarca letras, numerações e tamanhos digitados', () => {
+    expect(alternarTamanhoExclusivo(['P', 'M', '42', 'G1'], TAMANHO_UNICO)).toEqual(['U']);
+  });
+
+  it('marcar qualquer outro desmarca o único', () => {
+    expect(alternarTamanhoExclusivo(['U'], 'M')).toEqual(['M']);
+    expect(alternarTamanhoExclusivo(['U'], '42')).toEqual(['42']);
+  });
+
+  it('desmarcar o único deixa a lista vazia', () => {
+    expect(alternarTamanhoExclusivo(['U'], 'U')).toEqual([]);
+  });
+
+  it('sem o único marcado, os outros se comportam como antes (ordem de grade, liga e desliga)', () => {
+    expect(alternarTamanhoExclusivo(['M'], 'P')).toEqual(['P', 'M']);
+    expect(alternarTamanhoExclusivo(['P', 'M'], 'P')).toEqual(['M']);
+  });
+
+  it('não altera a lista recebida', () => {
+    const antes = ['P', 'M'];
+    alternarTamanhoExclusivo(antes, 'U');
+    expect(antes).toEqual(['P', 'M']);
   });
 });

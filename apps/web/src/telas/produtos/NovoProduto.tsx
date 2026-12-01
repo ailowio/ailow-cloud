@@ -12,10 +12,11 @@ import { Carregando, ErroCarregar, useCarregar } from '../estados';
 import { BotaoConfigCategorias } from './ConfigCategorias';
 import {
   type LinhaEstoque,
+  TAMANHO_UNICO,
   adicionarCor,
   adicionarTamanho,
   alternarCor,
-  alternarTamanho,
+  alternarTamanhoExclusivo,
   combinacoesComExtras,
   skusDoFormulario,
 } from './grade';
@@ -423,12 +424,13 @@ function Assistente(props: {
           disponiveis={props.tamanhosDisponiveis}
           tamanhos={tamanhos}
           extras={tamanhosExtras}
-          aoAlternar={(t) => setTamanhos(alternarTamanho(tamanhos, t))}
+          aoAlternar={(t) => setTamanhos(alternarTamanhoExclusivo(tamanhos, t))}
           aoAdicionar={(t) => {
             const novos = adicionarTamanho(tamanhos, t);
             if (novos.length === tamanhos.length) return;
             const t2 = t.trim().toUpperCase();
-            setTamanhos(novos);
+            // Digitar "U" também respeita a exclusividade do Tamanho único.
+            setTamanhos(t2 === TAMANHO_UNICO ? [TAMANHO_UNICO] : novos.filter((x) => x !== TAMANHO_UNICO));
             if (!props.tamanhosDisponiveis.includes(t2) && !tamanhosExtras.includes(t2)) {
               setTamanhosExtras([...tamanhosExtras, t2]);
             }
