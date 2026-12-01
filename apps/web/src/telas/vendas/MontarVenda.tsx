@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Center, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
 import {
   IconAlertCircle,
   IconCamera,
-  IconCategory,
+  IconLayoutGrid,
+  IconList,
   IconPlus,
   IconReportAnalytics,
   IconShoppingCartCheck,
@@ -73,7 +74,8 @@ export function MontarVenda(props: {
 }) {
   const [busca, setBusca] = useState(props.buscaInicial ?? '');
   const [lendo, setLendo] = useState(false);
-  const [catalogo, setCatalogo] = useState(false);
+  /** D-V3: visão da tela (só em memória): lista com busca ou catálogo embutido. */
+  const [visao, setVisao] = useState<'lista' | 'catalogo'>('lista');
   const [aviso, setAviso] = useState<string | null>(null);
   const [porPagina, setPorPagina] = useState(POR_PAGINA_PADRAO);
   const consulta = useTextoComEspera(busca, 250);
@@ -178,13 +180,6 @@ export function MontarVenda(props: {
         ]
       : []),
     {
-      id: 'catalogo',
-      rotulo: 'Catálogo',
-      descricao: 'Todos os produtos',
-      icone: <IconCategory size={icone} stroke={1.75} />,
-      aoTocar: () => setCatalogo(true),
-    },
-    {
       id: 'gerenciar',
       rotulo: 'Gerenciar',
       descricao: 'Gerenciar vendas (Relatório)',
@@ -203,14 +198,43 @@ export function MontarVenda(props: {
 
   return (
     <Stack gap="sm">
-      {/* V03: 1ª fileira Escanear · Novo produto · Catálogo; 2ª Gerenciar · Finalizar (cols=3 wrap). */}
-      <GradeAcoes cols={3} densidade="compacta" acoes={acoes} />
-      <WizardCatalogo
-        aberto={catalogo}
-        api={props.api}
-        aoFechar={() => setCatalogo(false)}
-        aoEscolher={entrar}
+      {/* D-V3: todas as ações numa linha (Dono 4, Vendedor 3). */}
+      <GradeAcoes cols={dono ? 4 : 3} densidade="compacta" acoes={acoes} />
+      <SegmentedControl
+        fullWidth
+        size="md"
+        aria-label="Visão das peças"
+        value={visao}
+        onChange={(v) => setVisao(v as 'lista' | 'catalogo')}
+        color="var(--ailow-acao)"
+        style={{ '--sc-label-color': 'var(--ailow-sobre-acao)' }}
+        styles={{ label: { minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
+        data={[
+          {
+            value: 'lista',
+            label: (
+              <Center style={{ gap: 8 }}>
+                <IconList size={18} stroke={1.75} aria-hidden />
+                <span>Lista</span>
+              </Center>
+            ),
+          },
+          {
+            value: 'catalogo',
+            label: (
+              <Center style={{ gap: 8 }}>
+                <IconLayoutGrid size={18} stroke={1.75} aria-hidden />
+                <span>Catálogo</span>
+              </Center>
+            ),
+          },
+        ]}
       />
+      {visao === 'catalogo' && (
+        <WizardCatalogo embutido aberto api={props.api} aoFechar={() => setVisao('lista')} aoEscolher={entrar} />
+      )}
+      {visao === 'lista' && (
+        <>
       {/* No celular o teclado só abre ao tocar em Buscar (sem foco automático). */}
       <TextInput size="lg" label="Buscar" placeholder="Nome, código ou preço" value={busca} onChange={(e) => setBusca(e.currentTarget.value)} autoComplete="off" />
       {carregando && <Carregando linhas={2} />}
@@ -264,6 +288,8 @@ export function MontarVenda(props: {
           />
         )}
       </Stack>
+        </>
+      )}
       {aviso && (
         <Alert color="red" icon={<IconAlertCircle />} role="alert">
           {aviso === MENSAGEM_SEM_ESTOQUE ? MENSAGEM_SEM_ESTOQUE : aviso}

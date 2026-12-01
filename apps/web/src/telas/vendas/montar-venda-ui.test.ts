@@ -9,24 +9,30 @@ describe('MontarVenda UI (V03)', () => {
     expect(fonte).toMatch(/POR_PAGINA_PADRAO\s*=\s*5/);
   });
 
-  it('1ª fileira Escanear · Novo produto (dono) · Catálogo; depois Gerenciar/Finalizar', () => {
+  it('D-V3: uma linha Escanear · Novo produto (dono) · Gerenciar · Finalizar; Catálogo sai da grade', () => {
     expect(fonte).toContain("id: 'novo-produto'");
     expect(fonte).toContain("rotulo: 'Novo produto'");
     expect(fonte).toContain('IconPlus');
     expect(fonte).toMatch(/perfil\s*===\s*'dono'/);
     expect(fonte).toMatch(/densidade="compacta"/);
-    expect(fonte).toMatch(/cols=\{3\}/);
-    expect(fonte).not.toMatch(/cols=\{4\}/);
+    expect(fonte).toMatch(/cols=\{dono \? 4 : 3\}/);
     const ids = [...fonte.matchAll(/id:\s*'([^']+)'/g)].map((m) => m[1]);
     expect(ids.filter((id) => ['escanear', 'novo-produto', 'catalogo', 'gerenciar', 'fechar'].includes(id as string))).toEqual([
       'escanear',
       'novo-produto',
-      'catalogo',
       'gerenciar',
       'fechar',
     ]);
     expect(fonte).toContain('WizardCatalogo');
     expect(fonte).toMatch(/id:\s*'fechar'[\s\S]*?destaque:\s*true/);
+  });
+
+  it('D-V3: alternância Lista | Catálogo acima da busca; Catálogo embute o assistente', () => {
+    expect(fonte).toContain('SegmentedControl');
+    expect(fonte).toContain('IconList');
+    expect(fonte).toContain('IconLayoutGrid');
+    expect(fonte).toMatch(/embutido/);
+    expect(fonte.indexOf('<SegmentedControl')).toBeLessThan(fonte.indexOf('label="Buscar"'));
   });
 
   it('Novo produto abre no fluxo da venda sem desmontar o carrinho (estado em Vendas)', () => {
