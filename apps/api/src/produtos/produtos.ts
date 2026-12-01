@@ -87,7 +87,7 @@ export async function criarProduto(
       numero,
       p.nome,
       p.categoria_id,
-      p.porte,
+      p.porte ?? null,
       atributos,
       p.fornecedor,
       p.custo_centavos,
@@ -147,10 +147,10 @@ export async function criarProduto(
     const corCodigo = codigosDeCor.get(chave) as string;
     const codigo = montarCodigoSku(numero, s.tamanho, corCodigo, sufixos);
     const sku = await c.query(
-      `INSERT INTO skus (empresa_id, produto_id, tamanho, cor, cor_codigo, codigo, estoque, estoque_minimo, criado_em)
-       VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $8)
+      `INSERT INTO skus (empresa_id, produto_id, tamanho, cor, cor_codigo, codigo, estoque, estoque_minimo, criado_em, custo_centavos)
+       VALUES ($1, $2, $3, $4, $5, $6, 0, $7, $8, $9)
        RETURNING id`,
-      [ctx.empresaId, produtoId, s.tamanho, grafia.get(chave), corCodigo, codigo, s.estoque_minimo, ctx.agora],
+      [ctx.empresaId, produtoId, s.tamanho, grafia.get(chave), corCodigo, codigo, s.estoque_minimo, ctx.agora, s.custo_centavos ?? null],
     );
     const skuId = sku.rows[0].id as string;
 
@@ -199,11 +199,28 @@ export async function editarProduto(c: pg.PoolClient, id: string, p: ProdutoEdit
 
   await c.query(
     `UPDATE produtos
-        SET nome = $2, categoria_id = $3, porte = $4, atributos = $5, fornecedor = $6, custo_centavos = $7, preco_centavos = $8
+        SET nome = $2, categoria_id = $3, porte = CASE WHEN $9::boolean THEN $4 ELSE porte END, atributos = $5,
+            fornecedor = $6, custo_centavos = $7, preco_centavos = $8
       WHERE id = $1`,
-    [id, p.nome, p.categoria_id, p.porte, atributos, p.fornecedor, p.custo_centavos, p.preco_centavos],
+    // ADR 020: porte ausente = mantém; null = limpa; valor = troca.
+    [id, p.nome, p.categoria_id, p.porte ?? null, atributos, p.fornecedor, p.custo_centavos, p.preco_centavos, p.porte !== undefined],
   );
   return true;
+}
+
+/**
+ * ADR 020 (D-P2): define (ou limpa, com null) o custo próprio de uma variação. Devolve o id do produto, ou null se o SKU
+ * não existe, é de outra empresa (a RLS esconde) ou o produto está arquivado.
+ */
+export async function editarCustoDoSku(c: pg.PoolClient, skuId: string, custoCentavos: number | null): Promise<string | null> {
+  const r = await c.query(
+    `UPDATE skus s SET custo_centavos = $2
+       FROM produtos p
+      WHERE s.id = $1 AND p.empresa_id = s.empresa_id AND p.id = s.produto_id AND p.ativo
+      RETURNING s.produto_id`,
+    [skuId, custoCentavos],
+  );
+  return r.rowCount === 1 ? (r.rows[0].produto_id as string) : null;
 }
 
 /**
@@ -235,7 +252,9 @@ const COLUNAS_PRODUTO_BASE = `p.id, p.numero, p.nome, p.categoria_id, c.nome AS 
   p.preco_centavos, p.ativo`;
 const COLUNAS_PRODUTO_DONO = `${COLUNAS_PRODUTO_BASE}, p.custo_centavos, p.fornecedor`;
 const COLUNAS_SKU_BASE = 's.id, s.produto_id, s.codigo, s.tamanho, s.cor, s.estoque';
-const COLUNAS_SKU_DONO = `${COLUNAS_SKU_BASE}, s.estoque_minimo`;
+// ADR 020: custo próprio do SKU (null = herda) e o efetivo = COALESCE(sku, produto). Só o Dono (RF-PRO-07).
+const COLUNAS_SKU_DONO = `${COLUNAS_SKU_BASE}, s.estoque_minimo, s.custo_centavos,
+  coalesce(s.custo_centavos, (SELECT pc.custo_centavos FROM produtos pc WHERE pc.id = s.produto_id)) AS custo_efetivo_centavos`;
 
 /**
  * Lista os produtos ativos, com os SKUs. `q` busca por nome (sem acento nem caixa), por código do SKU e por preço
