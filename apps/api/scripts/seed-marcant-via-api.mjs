@@ -1,7 +1,8 @@
 /**
  * Seed Marcant via API HTTP (produção ou DEMO_BASE).
  * - Estrutura: categorias + opções de grade (tamanho/cor) + eixos se a API já tiver /eixos-grade
- * - Produtos estimados (flag --com-produtos): preços/estoques de homologação curada, marcados no nome
+ * - Produtos estimados (flag --com-produtos): preços/estoques de homologação curada. O nome NÃO leva marca de
+ *   "estimado" (D-V12, nota de voz 01/12: o "(est.)" aparecia na venda e no WhatsApp do cliente)
  *
  * Uso:
  *   DEMO_BASE=https://cloud.ailow.com.br DEMO_EMAIL=... DEMO_SENHA=... \
@@ -35,7 +36,7 @@ const CATEGORIAS = [
 /** Peças carro-chefe estimadas (centavos). Fonte: discovery Marcant / planilha P1; NÃO são refs fiscais. */
 const PRODUTOS_ESTIMADOS = [
   {
-    nome: 'Caleçon Renda (est.)',
+    nome: 'Caleçon Renda',
     categoria: 'Calcinha',
     porte: 'slim',
     atributos: ['renda'],
@@ -49,7 +50,7 @@ const PRODUTOS_ESTIMADOS = [
     ],
   },
   {
-    nome: 'Caleçon Renda Plus (est.)',
+    nome: 'Caleçon Renda Plus',
     categoria: 'Calcinha',
     porte: 'plus',
     atributos: ['renda'],
@@ -61,7 +62,7 @@ const PRODUTOS_ESTIMADOS = [
     ],
   },
   {
-    nome: 'Tomara que caia Essência (est.)',
+    nome: 'Tomara que caia Essência',
     categoria: 'Sutiã',
     porte: 'slim',
     atributos: ['bojo'],
@@ -75,7 +76,7 @@ const PRODUTOS_ESTIMADOS = [
     ],
   },
   {
-    nome: 'Tomara que caia Plus (est.)',
+    nome: 'Tomara que caia Plus',
     categoria: 'Sutiã',
     porte: 'plus',
     atributos: ['bojo'],
@@ -88,7 +89,7 @@ const PRODUTOS_ESTIMADOS = [
     ],
   },
   {
-    nome: 'Baby doll Short (est.)',
+    nome: 'Baby doll Short',
     categoria: 'Baby doll',
     porte: 'slim',
     atributos: [],
@@ -101,7 +102,7 @@ const PRODUTOS_ESTIMADOS = [
     ],
   },
   {
-    nome: 'Protetor de mamilo (est.)',
+    nome: 'Protetor de mamilo',
     categoria: 'Acessório',
     porte: 'slim',
     atributos: [],
@@ -214,7 +215,8 @@ async function main() {
     const lista = await api('GET', '/produtos');
     const ja = new Set((lista.json?.produtos || []).map((p) => p.nome.toLowerCase()));
     for (const p of PRODUTOS_ESTIMADOS) {
-      if (ja.has(p.nome.toLowerCase())) {
+      // Compatibilidade (D-V12): quem semeou antes tem o nome antigo com " (est.)"; não duplicar.
+      if (ja.has(p.nome.toLowerCase()) || ja.has(`${p.nome} (est.)`.toLowerCase())) {
         console.log('já existe:', p.nome);
         continue;
       }

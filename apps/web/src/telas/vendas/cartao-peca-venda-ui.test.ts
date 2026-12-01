@@ -44,6 +44,23 @@ describe('CartaoPecaVenda (V02)', () => {
     expect(montar).not.toMatch(/pag\.itens\.map\(\(\{ key, peca, amostra \}\) => \(\s*<UnstyledButton/);
   });
 
+  it('VN-A2 (D-V2): não mostra o SKU; mostra uma linha "Rótulo: valor" por característica', () => {
+    expect(cartao).not.toMatch(/peca\.detalhe\}\s*·/);
+    expect(cartao).toContain('peca.caracteristicas');
+    expect(cartao).toContain('data-caracteristica');
+    expect(cartao).toMatch(/\{c\.rotulo\}:/);
+    expect(cartao).toMatch(/fw=\{600\}/);
+    // o código só existe oculto (leitor de tela, textContent para busca e E2E), nunca visível
+    expect(cartao).toMatch(/<VisuallyHidden[^>]*>\s*\{peca\.codigo\}\s*<\/VisuallyHidden>/);
+    expect(cartao).not.toMatch(/<Text[^>]*>[^<]*\{peca\.codigo\}/);
+  });
+
+  it('VN-A2: pecaDe e aoCodigo preenchem as características estruturadas', () => {
+    expect(montar).toContain('caracteristicasDoSku(sku)');
+    expect(montar.match(/caracteristicas: caracteristicasDoSku/g)?.length).toBe(2);
+    expect(carrinho).toMatch(/caracteristicas\?:\s*Caracteristica\[\]/);
+  });
+
   it('ItemVenda carrega estoqueMinimo opcional', () => {
     expect(carrinho).toMatch(/estoqueMinimo\?:\s*number/);
   });

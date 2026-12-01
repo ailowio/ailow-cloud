@@ -10,6 +10,7 @@ import { GradeAcoes } from '../../componentes/GradeAcoes';
 import { Modal } from '../../componentes/navegacao';
 import { fecharModal } from '../config/comum';
 import { EditarProduto } from './EditarProduto';
+import { SeletorVariacao } from './SeletorVariacao';
 import { type Acao, SkuFolha } from './SkuFolha';
 import { mensagemProdutos, rotuloPorte } from './rotulos';
 
@@ -29,7 +30,7 @@ export function DetalheProduto(props: {
   const p = props.produto;
   const [editando, setEditando] = useState(false);
   const [arquivando, setArquivando] = useState(false);
-  // Com 2+ variações, "Chegou mercadoria" e "Ajustar" pedem para tocar em qual delas.
+  // Com 2+ variações, "Chegou mercadoria" e "Ajustar" abrem o seletor de variação (PR01).
   const [escolhendo, setEscolhendo] = useState<Acao | null>(null);
   const [folha, setFolha] = useState<{ skuId: string; acao: Acao } | null>(null);
   const pecas = p.skus.reduce((soma, s) => soma + s.estoque, 0);
@@ -68,50 +69,6 @@ export function DetalheProduto(props: {
             </Text>
           )}
         </Group>
-        {props.dono && p.fornecedor && (
-          <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-            Fornecedor: {p.fornecedor}
-          </Text>
-        )}
-
-        <Stack gap="xs">
-          <Text fw={650}>
-            {pecas} {pecas === 1 ? 'peça' : 'peças'} · {p.skus.length} {p.skus.length === 1 ? 'variação' : 'variações'}
-          </Text>
-          {escolhendo && (
-            <Text size="sm" role="status" fw={600} c="var(--ailow-marca-texto)">
-              Toque na variação que vai {escolhendo === 'chegou' ? 'receber mercadoria' : 'ter o estoque ajustado'}.
-            </Text>
-          )}
-          {p.skus.map((s) => (
-            <UnstyledButton
-              key={s.id}
-              className="ailow-bloco"
-              data-sku-codigo={s.codigo}
-              mih={56}
-              p="sm"
-              w="100%"
-              aria-label={`${s.tamanho} ${s.cor}, código ${s.codigo}, ${s.estoque} em estoque`}
-              onClick={() => {
-                setFolha({ skuId: s.id, acao: escolhendo ?? 'chegou' });
-                setEscolhendo(null);
-              }}
-            >
-              <Group justify="space-between" wrap="wrap" gap="xs">
-                <Stack gap={0} style={{ minWidth: 0 }}>
-                  <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
-                    {s.tamanho} · {s.cor}
-                  </Text>
-                  <Text size="xs" c="dimmed" ff="monospace">
-                    {s.codigo}
-                  </Text>
-                </Stack>
-                <SeloEstoque atual={s.estoque} minimo={s.estoque_minimo ?? 0} />
-              </Group>
-            </UnstyledButton>
-          ))}
-        </Stack>
-
         {props.dono && (
           <GradeAcoes
             acoes={[
@@ -133,7 +90,55 @@ export function DetalheProduto(props: {
             ]}
           />
         )}
+        {props.dono && p.fornecedor && (
+          <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+            Fornecedor: {p.fornecedor}
+          </Text>
+        )}
+
+        <Stack gap="xs">
+          <Text fw={650}>
+            {pecas} {pecas === 1 ? 'peça' : 'peças'} · {p.skus.length} {p.skus.length === 1 ? 'variação' : 'variações'}
+          </Text>
+          {p.skus.map((s) => (
+            <UnstyledButton
+              key={s.id}
+              className="ailow-bloco"
+              data-sku-codigo={s.codigo}
+              mih={56}
+              p="sm"
+              w="100%"
+              aria-label={`${s.tamanho} ${s.cor}, código ${s.codigo}, ${s.estoque} em estoque`}
+              onClick={() => setFolha({ skuId: s.id, acao: 'chegou' })}
+            >
+              <Group justify="space-between" wrap="wrap" gap="xs">
+                <Stack gap={0} style={{ minWidth: 0 }}>
+                  <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
+                    {s.tamanho} · {s.cor}
+                  </Text>
+                  <Text size="xs" c="dimmed" ff="monospace">
+                    {s.codigo}
+                  </Text>
+                </Stack>
+                <SeloEstoque atual={s.estoque} minimo={s.estoque_minimo ?? 0} />
+              </Group>
+            </UnstyledButton>
+          ))}
+        </Stack>
       </Stack>
+
+      {escolhendo && (
+        <SeletorVariacao
+          skus={p.skus}
+          acaoRotulo={escolhendo === 'chegou' ? 'receber mercadoria' : 'ter o estoque ajustado'}
+          aoEscolher={(skuId) => {
+            // O seletor fica por baixo da folha (modais aninhados): fechar e abrir no mesmo instante embaralha o
+            // histórico do Voltar. Ao fechar a folha, a pessoa volta ao seletor e pode lançar em outra variação.
+            setFolha({ skuId, acao: escolhendo });
+          }}
+          aoFechar={() => setEscolhendo(null)}
+        />
+      )}
 
       {folha && skuDaFolha && (
         <SkuFolha
