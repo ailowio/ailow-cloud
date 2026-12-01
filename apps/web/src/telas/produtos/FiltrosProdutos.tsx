@@ -4,6 +4,7 @@ import { useLocalStorage } from '@mantine/hooks';
 import { IconFilter, IconLayoutGrid, IconList, IconX } from '@tabler/icons-react';
 import type { Api } from '../../api/endpoints';
 import { Modal } from '../../componentes/navegacao';
+import { todasAsPaginas } from '../../lib/todas-as-paginas';
 import { fecharModal } from '../config/comum';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
 import { amostraDaCor } from './grade';
@@ -188,10 +189,14 @@ function ModalFiltros(props: {
     Promise.all([
       props.api.categorias('produto').catch(() => null),
       props.api.opcoesGrade().catch(() => null),
-      props.api.produtos(),
+      // Todas as páginas (ADR 016): só a 1ª (200) escondia categorias e cores numa loja maior.
+      todasAsPaginas(async (depois) => {
+        const r = await props.api.produtos(undefined, depois);
+        return { itens: r.produtos, proximo: r.proximo };
+      }),
     ]).then(([c, g, p]) => ({
-      categorias: categoriasDoFiltro(c?.categorias ?? null, p.produtos),
-      cores: coresDoFiltro(g?.cores ?? null, p.produtos),
+      categorias: categoriasDoFiltro(c?.categorias ?? null, p.itens),
+      cores: coresDoFiltro(g?.cores ?? null, p.itens),
     })),
   );
   const [categoriaId, setCategoriaId] = useState(props.filtros.categoria?.id ?? '');

@@ -26,4 +26,9 @@ describe('Filtros de produtos: listas na UI do app, não nativas (PR07)', () => 
     expect(fonte).toMatch(/> 12/);
     expect(fonte).toMatch(/overflowY: 'auto'/);
   });
+
+  it('as opções saem de TODAS as páginas de produtos, não só da 1ª (loja com mais de 200 perdia opções)', () => {
+    expect(fonte).toContain('todasAsPaginas');
+    expect(fonte).not.toMatch(/props\.api\.produtos\(\),/);
+  });
 });
