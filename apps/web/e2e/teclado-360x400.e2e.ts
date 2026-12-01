@@ -91,5 +91,7 @@ test('Fechamento da venda: com o teclado aberto, celular, valor e Finalizar fica
 
   const finalizar = page.getByRole('main').getByRole('button', { name: 'Finalizar', exact: true });
   await conferirComTeclado(page, page.getByLabel('Celular do cliente'), finalizar, 'Fechamento / celular');
-  await conferirComTeclado(page, page.getByLabel('Valor desta forma'), finalizar, 'Fechamento / valor');
+  // D-V8: o campo de valor só existe depois de "Adicionar outra forma" (só o seletor mudou).
+  await page.getByRole('button', { name: 'Adicionar outra forma' }).click();
+  await conferirComTeclado(page, page.getByRole('textbox', { name: 'Valor da forma 1' }), finalizar, 'Fechamento / valor');
 });
