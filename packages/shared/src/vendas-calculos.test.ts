@@ -145,7 +145,7 @@ describe('comprovante formatado para o WhatsApp (VP-C1, D-V11, D-V5)', () => {
         '*Total: R$ 89,90*',
         'Pix: R$ 89,90',
         '--------------------',
-        'Obrigada pela preferência! 🙏',
+        'Agradecemos a preferência! 🙏',
       ].join('\n'),
     );
   });

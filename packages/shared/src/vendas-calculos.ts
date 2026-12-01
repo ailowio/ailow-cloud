@@ -101,7 +101,7 @@ export function textoDoComprovante(v: {
     `*Total: ${reais(v.totalCentavos)}*`,
     ...formas,
     SEPARADOR,
-    'Obrigada pela preferência! 🙏',
+    'Agradecemos a preferência! 🙏',
   ].join('\n');
 }
 

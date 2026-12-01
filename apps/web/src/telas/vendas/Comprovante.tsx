@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Button, Stack, Text, TextInput } from '@mantine/core';
 import { Modal } from '../../componentes/navegacao';
-import { IconBrandWhatsapp } from '@tabler/icons-react';
+import { IconBan, IconBrandWhatsapp, IconPlus, IconPrinter } from '@tabler/icons-react';
 import type { Venda } from '@ailow/shared';
-import { linkComprovanteWhatsApp, textoDoComprovante } from '@ailow/shared/puro';
+import { linkComprovanteWhatsApp } from '@ailow/shared/puro';
+import { textoDaVenda } from './comprovante-texto';
 import type { Api } from '../../api/endpoints';
 import { Valor } from '../../componentes';
 import { formatarData } from '../../lib/datas';
@@ -25,20 +26,7 @@ function Folha(props: { api: Api; venda: Venda; aoMudar: () => void; aoNova: () 
   const [aberto, setAberto] = useState(false);
   const [motivo, setMotivo] = useState('');
   const v = props.venda;
-  const texto = textoDoComprovante({
-    numero: v.numero,
-    totalCentavos: v.total_centavos,
-    data: v.criado_em.slice(0, 10),
-    descontoCentavos: v.desconto_centavos,
-    pagamentos: v.pagamentos.map((p) => ({ forma: p.forma, valorCentavos: p.valor_centavos })),
-    itens: v.itens.map((i) => ({
-      nome: i.nome,
-      quantidade: i.quantidade,
-      tamanho: i.tamanho,
-      cor: i.cor,
-      totalCentavos: i.preco_unitario_centavos * i.quantidade,
-    })),
-  });
+  const texto = textoDaVenda(v);
   const dia = v.criado_em.slice(0, 10);
   const linhaFinanceiro =
     v.status === 'finalizada' ? textoEntraNoFinanceiroHoje(v.pagamentos) : null;
@@ -102,15 +90,15 @@ function Folha(props: { api: Api; venda: Venda; aoMudar: () => void; aoNova: () 
             Enviar no WhatsApp
           </Button>
         )}
-        <Button h={48} variant="default" onClick={() => window.print()}>
+        <Button h={48} variant="default" leftSection={<IconPrinter aria-hidden />} onClick={() => window.print()}>
           Imprimir
         </Button>
         {v.status === 'finalizada' && (
-          <Button h={48} variant="default" color="red" onClick={() => setAberto(true)}>
+          <Button h={48} variant="default" color="red" leftSection={<IconBan aria-hidden />} onClick={() => setAberto(true)}>
             Cancelar venda
           </Button>
         )}
-        <Button h={48} variant="default" onClick={props.aoNova}>
+        <Button h={48} variant="default" leftSection={<IconPlus aria-hidden />} onClick={props.aoNova}>
           Nova venda
         </Button>
       </Stack>
