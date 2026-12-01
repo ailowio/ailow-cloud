@@ -65,14 +65,44 @@ function reais(centavos: number): string {
   return `R$ ${inteiro},${cents}`;
 }
 
-/** Texto curto para o WhatsApp e para a versão imprimível. Não leva custo nem dado além da venda. */
+// Rótulos próprios: este arquivo não importa nada do web nem do Zod.
+const ROTULO_FORMA: Record<string, string> = { dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito: 'Crédito' };
+const SEPARADOR = '--------------------';
+
+/**
+ * D-V11 / D-V5: mensagem do WhatsApp (e da versão imprimível), com `*negrito*` do WhatsApp.
+ * `loja` e `data` (AAAA-MM-DD) são opcionais. Não leva custo nem dado além da venda.
+ */
 export function textoDoComprovante(v: {
   numero: number;
-  itens: { nome: string; quantidade: number; totalCentavos: number }[];
+  itens: { nome: string; quantidade: number; tamanho?: string; cor?: string; totalCentavos: number }[];
   totalCentavos: number;
+  loja?: string;
+  data?: string;
+  descontoCentavos?: number;
+  pagamentos?: { forma: string; valorCentavos: number }[];
 }): string {
-  const linhas = v.itens.map((i) => `${i.quantidade}× ${i.nome} — ${reais(i.totalCentavos)}`);
-  return [`Venda ${v.numero}`, ...linhas, `Total ${reais(v.totalCentavos)}`].join('\n');
+  const titulo = v.loja?.trim() ? v.loja.trim() : 'Comprovante de compra';
+  const [ano, mes, dia] = (v.data ?? '').split('-');
+  const quando = ano && mes && dia ? ` · ${dia}/${mes}/${ano}` : '';
+  const blocos = v.itens.map((i) => {
+    const detalhe = [i.tamanho ? `Tamanho: ${i.tamanho}` : '', i.cor ? `Cor: ${i.cor}` : ''].filter(Boolean).join(' · ');
+    return [`${i.quantidade}× ${i.nome}`, ...(detalhe ? [detalhe] : []), reais(i.totalCentavos)].join('\n');
+  });
+  const desconto = v.descontoCentavos && v.descontoCentavos > 0 ? [`Desconto: -${reais(v.descontoCentavos)}`] : [];
+  const formas = (v.pagamentos ?? []).map((p) => `${ROTULO_FORMA[p.forma] ?? p.forma}: ${reais(p.valorCentavos)}`);
+  return [
+    `🧾 *${titulo}*`,
+    `Venda ${v.numero}${quando}`,
+    SEPARADOR,
+    ...blocos,
+    SEPARADOR,
+    ...desconto,
+    `*Total: ${reais(v.totalCentavos)}*`,
+    ...formas,
+    SEPARADOR,
+    'Agradecemos a preferência! 🙏',
+  ].join('\n');
 }
 
 /** Abre a conversa do cliente com o comprovante já escrito (RF-VEN-07). Celular normalizado, sem o 55. */
