@@ -106,7 +106,7 @@ describe('texto do comprovante (RF-VEN-07)', () => {
   it('leva o número da venda, a peça e o total em reais, sem dado a mais', () => {
     const texto = textoDoComprovante({
       numero: 12,
-      itens: [{ nome: 'Tomara que caia', quantidade: 1, totalCentavos: 8990 }],
+      itens: [{ nome: 'Tomara que caia', quantidade: 1, tamanho: 'M', cor: 'Vermelho', totalCentavos: 8990 }],
       totalCentavos: 8990,
     });
     expect(texto).toContain('Venda 12');
@@ -119,5 +119,92 @@ describe('texto do comprovante (RF-VEN-07)', () => {
     const link = linkComprovanteWhatsApp('11987651234', 'Venda 12');
     expect(link.startsWith('https://wa.me/5511987651234?text=')).toBe(true);
     expect(decodeURIComponent(link.split('text=')[1] ?? '')).toBe('Venda 12');
+  });
+});
+
+// D-V11 muda o formato do texto (VP-C1); D-V5: "Tamanho: M · Cor: Vermelho" por item.
+describe('comprovante formatado para o WhatsApp (VP-C1, D-V11, D-V5)', () => {
+  const um = {
+    numero: 12,
+    data: '2026-12-01',
+    itens: [{ nome: 'Tomara que caia', quantidade: 1, tamanho: 'M', cor: 'Vermelho', totalCentavos: 8990 }],
+    totalCentavos: 8990,
+    pagamentos: [{ forma: 'pix' as const, valorCentavos: 8990 }],
+  };
+
+  it('1 item: cabeçalho padrão, venda e data, tamanho e cor, total em negrito, forma e agradecimento', () => {
+    expect(textoDoComprovante(um)).toBe(
+      [
+        '🧾 *Comprovante de compra*',
+        'Venda 12 · 01/12/2026',
+        '--------------------',
+        '1× Tomara que caia',
+        'Tamanho: M · Cor: Vermelho',
+        'R$ 89,90',
+        '--------------------',
+        '*Total: R$ 89,90*',
+        'Pix: R$ 89,90',
+        '--------------------',
+        'Obrigada pela preferência! 🙏',
+      ].join('\n'),
+    );
+  });
+
+  it('com o nome da loja, ele vira o título em negrito', () => {
+    const texto = textoDoComprovante({ ...um, loja: 'Boutique Flor' });
+    expect(texto.split('\n')[0]).toBe('🧾 *Boutique Flor*');
+    expect(texto).not.toContain('Comprovante de compra');
+  });
+
+  it('2 itens: um bloco por item, na ordem, com o valor de cada um', () => {
+    const texto = textoDoComprovante({
+      ...um,
+      itens: [
+        { nome: 'Vestido', quantidade: 2, tamanho: 'P', cor: 'Azul', totalCentavos: 20000 },
+        { nome: 'Cinto', quantidade: 1, tamanho: 'Único', cor: 'Preto', totalCentavos: 4990 },
+      ],
+      totalCentavos: 24990,
+      pagamentos: [{ forma: 'dinheiro', valorCentavos: 24990 }],
+    });
+    expect(texto).toContain('2× Vestido\nTamanho: P · Cor: Azul\nR$ 200,00');
+    expect(texto).toContain('1× Cinto\nTamanho: Único · Cor: Preto\nR$ 49,90');
+    expect(texto.indexOf('Vestido')).toBeLessThan(texto.indexOf('Cinto'));
+    expect(texto).toContain('*Total: R$ 249,90*');
+  });
+
+  it('com desconto, mostra a linha do desconto antes do total; sem desconto, não mostra', () => {
+    const com = textoDoComprovante({ ...um, descontoCentavos: 1000, totalCentavos: 7990, pagamentos: [{ forma: 'pix', valorCentavos: 7990 }] });
+    expect(com).toContain('Desconto: -R$ 10,00');
+    expect(com.indexOf('Desconto')).toBeLessThan(com.indexOf('*Total'));
+    expect(textoDoComprovante(um)).not.toContain('Desconto');
+    expect(textoDoComprovante({ ...um, descontoCentavos: 0 })).not.toContain('Desconto');
+  });
+
+  it('2 formas de pagamento: uma linha por forma, com rótulo em português', () => {
+    const texto = textoDoComprovante({
+      ...um,
+      pagamentos: [
+        { forma: 'debito', valorCentavos: 5000 },
+        { forma: 'credito', valorCentavos: 3990 },
+      ],
+    });
+    expect(texto).toContain('Débito: R$ 50,00\nCrédito: R$ 39,90');
+  });
+
+  it('nome com acento e emoji passa inteiro, e o link do WhatsApp decodifica de volta para o mesmo texto', () => {
+    const texto = textoDoComprovante({
+      ...um,
+      loja: 'Ateliê da Zé 💐',
+      itens: [{ nome: 'Saia plissada ação ✨', quantidade: 1, tamanho: 'G', cor: 'Verde-água', totalCentavos: 8990 }],
+    });
+    expect(texto).toContain('Ateliê da Zé 💐');
+    expect(texto).toContain('1× Saia plissada ação ✨');
+    const link = linkComprovanteWhatsApp('11987651234', texto);
+    expect(link).not.toContain('\n');
+    expect(decodeURIComponent(link.split('text=')[1] ?? '')).toBe(texto);
+  });
+
+  it('sem custo e sem dado a mais', () => {
+    expect(textoDoComprovante(um)).not.toMatch(/custo/i);
   });
 });

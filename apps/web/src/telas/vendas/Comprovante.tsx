@@ -28,9 +28,14 @@ function Folha(props: { api: Api; venda: Venda; aoMudar: () => void; aoNova: () 
   const texto = textoDoComprovante({
     numero: v.numero,
     totalCentavos: v.total_centavos,
+    data: v.criado_em.slice(0, 10),
+    descontoCentavos: v.desconto_centavos,
+    pagamentos: v.pagamentos.map((p) => ({ forma: p.forma, valorCentavos: p.valor_centavos })),
     itens: v.itens.map((i) => ({
       nome: i.nome,
       quantidade: i.quantidade,
+      tamanho: i.tamanho,
+      cor: i.cor,
       totalCentavos: i.preco_unitario_centavos * i.quantidade,
     })),
   });
