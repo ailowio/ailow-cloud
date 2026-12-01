@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Badge, Box, Button, Group, Stack, Text, TextInput } from '@mantine/core';
-import { IconBan, IconRefresh } from '@tabler/icons-react';
+import { IconBan, IconBrandWhatsapp, IconRefresh } from '@tabler/icons-react';
+import { BotaoImprimir } from './BotaoImprimir';
 import type { Venda } from '@ailow/shared';
+import { linkComprovanteWhatsApp } from '@ailow/shared/puro';
+import { textoDaVenda } from './comprovante-texto';
 import type { Api } from '../../api/endpoints';
 import { Valor } from '../../componentes';
 import { GradeAcoes } from '../../componentes/GradeAcoes';
@@ -139,6 +142,22 @@ function Folha(props: { api: Api; venda: Venda; aoCancelada: () => void; aoRefaz
             {ROTULOS_FORMA[p.forma]} · <Valor centavos={p.valor_centavos} />
           </Text>
         ))}
+      </Stack>
+
+      <Stack gap="xs" className="nao-imprimir">
+        {v.cliente && v.status === 'finalizada' && (
+          <Button
+            component="a"
+            href={linkComprovanteWhatsApp(v.cliente.celular, textoDaVenda(v))}
+            target="_blank"
+            rel="noopener noreferrer"
+            h={48}
+            leftSection={<IconBrandWhatsapp aria-hidden />}
+          >
+            Enviar no WhatsApp
+          </Button>
+        )}
+        <BotaoImprimir api={props.api} venda={v} />
       </Stack>
 
       {v.status === 'finalizada' && (

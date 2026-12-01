@@ -20,6 +20,15 @@ Sem migração nem OpenAPI novo.
 - Pagamento em seções (Cliente, Desconto, Pagamento): por padrão **uma forma leva o total** (Dinheiro, Pix, Débito, Crédito, com ícones); **Adicionar outra forma** divide em linhas forma + valor, com "Falta"/"Passou" e Finalizar só quando a soma fecha. Cada forma continua gerando 1 lançamento no Financeiro.
 - Prova de integração: refazer a venda (cancelar + venda nova) deixa o saldo do dia igual só à venda nova; a cancelada fica com entrada + estorno.
 
+### Vendas — Pós-venda (nota de voz 01/12, Onda C)
+Sem migração nem OpenAPI novo.
+- Comprovante do WhatsApp formatado: título, nº e data (no fuso de São Paulo), um item por linha com **Tamanho · Cor**, desconto, *Total*, formas de pagamento e agradecimento.
+- Detalhe da venda (Gerenciar): **Enviar no WhatsApp** usa o celular atual do cliente (corrigiu o cadastro, reenvia) e **Imprimir**; ícones em todas as ações do detalhe e do comprovante.
+- Imprimir pergunta o papel: **A4 (folha inteira)** ou **Térmica 80 mm**; no papel sai só a folha do comprovante (loja para o Dono, itens com tamanho/cor, total, formas), sem botões nem moldura.
+
+### Limite conhecido
+- Impressora térmica real não foi testada: a altura da folha de 80 mm é estimada antes de imprimir; validar no aparelho.
+
 ## [1.9.0] - 2026-11-24
 
 Financeiro visível nos assistentes (nota de voz 23/11, Onda 5 / F01+F02). Sem migração nem OpenAPI novo.
