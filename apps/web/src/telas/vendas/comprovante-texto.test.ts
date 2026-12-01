@@ -20,4 +20,10 @@ describe('textoDaVenda (comprovante do WhatsApp, compartilhado entre Comprovante
     expect(t).toContain('Pix');
     expect(t).toContain('Agradecemos a preferência!');
   });
+
+  it('a data é a do dia em São Paulo, não a do UTC (venda às 22:30 do dia 01/12)', () => {
+    const t = textoDaVenda({ ...venda, criado_em: '2026-12-02T01:30:00.000Z' } as Venda);
+    expect(t).toContain('01/12/2026');
+    expect(t).not.toContain('02/12/2026');
+  });
 });
