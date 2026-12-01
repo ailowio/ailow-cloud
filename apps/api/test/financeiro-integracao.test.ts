@@ -186,6 +186,70 @@ describe('Financeiro × Vendas × Compras (integração F01)', () => {
 
       expect(await relatorio(loja)).toMatchObject({ entradas_centavos: 8990, saidas_centavos: 8990, saldo_centavos: 0 });
     });
+
+    it('refazer a venda (cancelar A com motivo e fechar B igual): A fica com entrada + estorno que se anulam, B com 1 entrada, o saldo do dia soma só B e o estoque desce só por B (VF-B4, D-V13)', async () => {
+      const loja = await montar('F01 refazer venda');
+      const p = await peca(loja, 5);
+      const corpo = (centavos: number) => ({
+        itens: [{ sku_id: p.skuId, quantidade: 2 }],
+        cliente: { celular: celular(), nome: 'Carla Dias' },
+        desconto: { tipo: 'valor', centavos },
+        pagamentos: [{ forma: 'pix', valor_centavos: 2 * 8990 - centavos }],
+      });
+      // Valor único do teste: o desconto torna o total de A e de B diferentes entre si (e de qualquer outro teste).
+      const a = await loja.vendedor.post('/vendas', corpo(1234));
+      expect(a.statusCode).toBe(201);
+      const vendaA = a.json() as { id: string; total_centavos: number };
+      expect(vendaA.total_centavos).toBe(2 * 8990 - 1234);
+      expect(await estoqueDe(loja, p.codigo)).toBe(3);
+
+      expect((await loja.dono.post(`/vendas/${vendaA.id}/cancelar`, { motivo: 'WhatsApp com número errado' })).statusCode).toBe(200);
+      expect(await estoqueDe(loja, p.codigo)).toBe(5);
+
+      const b = await loja.vendedor.post('/vendas', corpo(500));
+      expect(b.statusCode).toBe(201);
+      const vendaB = b.json() as { id: string; total_centavos: number };
+      expect(vendaB.total_centavos).toBe(2 * 8990 - 500);
+      expect(vendaB.total_centavos).not.toBe(vendaA.total_centavos);
+
+      const todos = await extrato(loja);
+      // (1) A: 1 entrada estornada + 1 estorno (saída) do mesmo valor, ligado à entrada.
+      const entradasA = todos.filter((l) => l.origem_id === vendaA.id);
+      expect(entradasA).toHaveLength(1);
+      expect(entradasA[0]).toMatchObject({ tipo: 'entrada', status: 'estornado', categoria: 'Vendas', valor_centavos: vendaA.total_centavos });
+      const estornosA = todos.filter((l) => l.origem_tipo === 'estorno' && l.origem_id === entradasA[0]?.id);
+      expect(estornosA).toHaveLength(1);
+      expect(estornosA[0]).toMatchObject({ tipo: 'saida', valor_centavos: vendaA.total_centavos });
+      expect(entradasA[0]!.valor_centavos - estornosA[0]!.valor_centavos).toBe(0);
+
+      // (2) B: exatamente 1 entrada paga na data, categoria Vendas, valor = total de B.
+      const entradasB = todos.filter((l) => l.origem_id === vendaB.id);
+      expect(entradasB).toHaveLength(1);
+      expect(entradasB[0]).toMatchObject({
+        tipo: 'entrada',
+        status: 'pago',
+        origem_tipo: 'venda',
+        categoria: 'Vendas',
+        vencimento: DIA,
+        forma_pagamento: 'pix',
+        valor_centavos: vendaB.total_centavos,
+      });
+      expect(todos.filter((l) => l.origem_tipo === 'estorno' && l.origem_id === entradasB[0]?.id)).toHaveLength(0);
+
+      // (3) Saldo dos lançamentos de origem A e B = só o total de B; e o relatório do dia (empresa só com este teste) confere.
+      const ids = new Set([...entradasA, ...entradasB, ...estornosA].map((l) => l.id));
+      const meus = todos.filter((l) => ids.has(l.id));
+      const saldo = meus.reduce((s, l) => s + (l.tipo === 'entrada' ? l.valor_centavos : -l.valor_centavos), 0);
+      expect(saldo).toBe(vendaB.total_centavos);
+      expect(await relatorio(loja)).toMatchObject({
+        entradas_centavos: vendaA.total_centavos + vendaB.total_centavos,
+        saidas_centavos: vendaA.total_centavos,
+        saldo_centavos: vendaB.total_centavos,
+      });
+
+      // (4) Estoque = inicial - quantidade de B.
+      expect(await estoqueDe(loja, p.codigo)).toBe(5 - 2);
+    });
   });
 
   describe('compra recebida → contas a pagar (RF-COM-04, RN-11)', () => {
