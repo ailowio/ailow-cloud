@@ -16,6 +16,12 @@ describe('WizardCatalogo UI (UX voz 17/11)', () => {
     expect(fonte).toContain('<Modal ');
   });
 
+  it('carrega TODAS as páginas de produtos (loja com mais de 200 não perde categorias)', () => {
+    expect(fonte).toMatch(/todasAsPaginas\(/);
+    expect(fonte).toMatch(/props\.api\.produtos\(undefined, depois\)/);
+    expect(fonte).not.toMatch(/props\.api\.produtos\(\),/);
+  });
+
   it('Opcao de produto mostra preço e estoque', () => {
     expect(fonte).toContain('Valor');
     expect(fonte).toMatch(/rotuloEstoqueVenda|em estoque/);
