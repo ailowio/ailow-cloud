@@ -27,7 +27,6 @@ test('rascunho: 3 linhas de estoque sobrevivem a recarregar; Continuar restaura;
   await page.getByRole('button', { name: nomeCat }).click();
   await continuar(page);
   await page.getByLabel('Nome do modelo').fill(nome);
-  await page.getByRole('button', { name: 'Slim' }).click();
   await continuar(page);
   for (const t of ['P', 'M', 'G']) await page.getByRole('button', { name: t, exact: true }).click();
   await continuar(page);

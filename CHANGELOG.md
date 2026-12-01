@@ -2,13 +2,42 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/). A primeira versão publicada foi a `v1.0.0` (S14).
 
-## [Não publicado]
+## [1.10.0] - 2026-12-01
+
+Aprimoramentos de Produtos e de Vendas das notas de voz de 01/12. **3 migrações** (só acréscimos, expand): `20261201120000_produtos-modelagem-custo-sku`, `20261201130000_medidas-tamanho`, `20261201140000_valores-eixo-codigo`. OpenAPI MINOR (compatível). ADR 020.
+
+### Produtos — Detalhe e estoque (Onda 1)
+- **Corrigido:** "Chegou mercadoria" e "Ajustar estoque" no detalhe do produto pareciam não funcionar com muitas variações (o aviso "toque na variação" ficava fora da tela). Agora abrem o seletor **Qual variação?**, com busca por tamanho/cor quando há mais de 8; com 1 variação abrem direto.
+- Ações do produto (Editar, Chegou, Ajustar, Arquivar) no **topo** do detalhe.
+- Folha de estoque: **Chegou · Ajustar + · Tirar −** numa linha só, com ícones.
+- **Lista | Catálogo** com o selecionado na cor de ação e ícones.
+
+### Produtos — Início, filtros e Gerenciar (Onda 3)
+- Início: "abaixo do mínimo" **recolhido** numa linha ("N itens abaixo do mínimo"); expandido com visual mais limpo; **Ver produtos** abre Produtos já na aba Abaixo do mínimo.
+- Filtros de Categoria e Cor em listas do próprio app (bolinha de cor), no lugar da lista nativa do celular.
+- 4º botão **Gerenciar produtos** (Categorias, Tamanhos, Cores, Eixos, Medidas), também em Configurações › Categorias, com textos que explicam eixo (ex.: Taça A/B/C/D) e ficha (renda, bojo).
+- Catálogo de Produtos navega por **categorias**, como na Nova venda.
+
+### Produtos — Novo produto (Ondas 4 e 5)
+- **Tamanho único** é exclusivo: marcar desmarca letras e numerações, e vice-versa.
+- Markup sugerido **100%** quando a empresa não configurou outro.
+- Passo "**Estoque inicial e mínimo**" explica as colunas; **rascunho salvo no aparelho** a cada mudança ("Continuar de onde parou").
+- Categoria sem ficha: **Acrescentar características** (renda, bojo…) no passo Nome.
+- **Modelagem (Slim/Plus) vira eixo da categoria** (D-P1): o assistente não pergunta mais "porte"; Slim/Plus aparece só nas categorias com o eixo Modelagem ligado e gera variações. Botão "Criar eixo Modelagem (Slim, Plus)" na aba Eixos. Valor de eixo ganha **código curto** na etiqueta (Slim = SLI). Produtos antigos mantêm o porte.
+- **Custo por variação** (D-P2): custo geral + "Custos diferentes por variação"; editar/voltar ao custo geral na folha da variação. O Vendedor não vê custo.
+- **Tabela de medidas** (D-P3): botão no detalhe do produto (Dono e Vendedor) e aba Medidas em Gerenciar produtos.
+
+### Corrigido (infra e testes)
+- Dependências: `cross-spawn` 7.1.2 e `apk upgrade` na imagem da API (CVEs publicados em 01/12).
+- `scripts/e2e.sh`: nome do banco efêmero inclui a porta (rodar em paralelo); `scripts/dev-parar.mjs` voltou a rodar (aspa faltando no import).
+- Paginação de Produtos volta a grudar no fim da tela; `busca-paginacao` estável (media durante o recarregamento da busca).
 
 ### Vendas — Nova venda (nota de voz 01/12, Onda A)
 Sem migração nem OpenAPI novo.
 - Teclado do PIN no padrão do Ailow Pulse: teclas de 64 px com espaço de 10 px, dígito maior, linha de aviso reservada e teclado físico (dígitos e Backspace).
 - Card da peça sem o SKU: mostra **Tamanho: M** e **Cor: Preto** (e os demais eixos) com rótulo; o código continua na busca e no leitor de tela.
 - Ações da Nova venda numa linha só (Escanear · Novo produto · Gerenciar · Finalizar) e alternância **Lista | Catálogo** acima da busca; o catálogo abre embutido na página.
+- Catálogo da venda carrega **todas** as páginas de produtos (antes só as 200 primeiras: loja maior perdia categorias e peças no catálogo).
 - Sem estoque suficiente: aviso em toast vermelho de 5 s no topo (antes ficava no fim da lista, fora da vista).
 - Carrinho mostra **Tamanho: M · Cor: Vermelho** em cada item, inclusive no carrinho do "Refazer venda".
 - Seed Marcant (`seed-marcant-via-api.mjs --com-produtos`): nomes sem o sufixo "(est.)", que aparecia na venda e no WhatsApp; rodar de novo não duplica quem já tem o nome antigo. Os 6 produtos já semeados em produção mantêm o nome até serem renomeados (dado de produção: decisão do Pedro).

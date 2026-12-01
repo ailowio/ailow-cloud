@@ -30,6 +30,11 @@ export function linhaDoAlerta(i: Pick<AlertaEstoque, 'produto' | 'tamanho' | 'co
   return `${i.produto} · ${i.tamanho} · ${i.cor}: tem ${i.estoque}, mínimo ${i.estoque_minimo}`;
 }
 
+/** Atalho da Início: abre Produtos já na aba "Abaixo do mínimo" (D-P5; a aba é lida da consulta na montagem). */
+export const ROTA_ABAIXO_DO_MINIMO = '/produtos?estoque=baixo';
+export const abaDaConsulta = (consulta: string): 'todos' | 'baixo' =>
+  new URLSearchParams(consulta).get('estoque') === 'baixo' ? 'baixo' : 'todos';
+
 /** "e mais 7" quando a tela mostra só os primeiros; nada se couberem todos. */
 export const resumoDeRestantes = (total: number, mostrados: number): string | null =>
   total > mostrados ? `e mais ${total - mostrados}` : null;

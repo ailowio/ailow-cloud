@@ -44,7 +44,8 @@ describe('migração medidas-tamanho', () => {
     await rodar('up');
     expect(await existe()).toBe(true);
 
-    await rodar('down', 1);
+    // 2 etapas: a valores-eixo-codigo (PR14a) é posterior e desce primeiro; depois desce esta.
+    await rodar('down', 2);
     expect(await existe()).toBe(false);
 
     await rodar('up');

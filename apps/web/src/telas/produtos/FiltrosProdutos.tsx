@@ -1,11 +1,13 @@
 import { type ReactNode, useState } from 'react';
-import { Button, Group, NativeSelect, SegmentedControl, Stack } from '@mantine/core';
+import { Box, Button, Group, SegmentedControl, Stack, Text } from '@mantine/core';
 import { useLocalStorage } from '@mantine/hooks';
 import { IconFilter, IconLayoutGrid, IconList, IconX } from '@tabler/icons-react';
 import type { Api } from '../../api/endpoints';
 import { Modal } from '../../componentes/navegacao';
+import { todasAsPaginas } from '../../lib/todas-as-paginas';
 import { fecharModal } from '../config/comum';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
+import { amostraDaCor } from './grade';
 import { type FiltrosProdutos, categoriasDoFiltro, coresDoFiltro, quantosFiltros } from './filtros-produtos';
 
 export type VisaoProdutos = 'lista' | 'catalogo';
@@ -115,6 +117,65 @@ function ChipFiltro(props: { rotulo: string; aoTirar: () => void }) {
 }
 
 /**
+ * Escolha única na própria UI do app (PR07; no celular o select nativo abre a lista do sistema): grupo de opções com
+ * role=radio, alvo de 44 px, a marcada em cor de ação. Mais de 12 opções rolam dentro do grupo.
+ */
+function ListaOpcoes(props: {
+  rotulo: string;
+  valor: string;
+  opcoes: { value: string; label: string }[];
+  aoEscolher: (valor: string) => void;
+  comAmostra?: boolean;
+}) {
+  const longa = props.opcoes.length > 12;
+  return (
+    <Stack gap={4}>
+      <Text fw={500} size="md">
+        {props.rotulo}
+      </Text>
+      <Group
+        gap="xs"
+        role="radiogroup"
+        aria-label={props.rotulo}
+        data-lista-opcoes={props.rotulo}
+        style={longa ? { maxHeight: 176, overflowY: 'auto' } : undefined}
+      >
+        {props.opcoes.map((o) => {
+          const marcada = o.value === props.valor;
+          const amostra = props.comAmostra && o.value ? amostraDaCor(o.label) : null;
+          return (
+            <Button
+              key={o.value || 'todas'}
+              role="radio"
+              aria-checked={marcada}
+              h="auto"
+              mih={44}
+              py={6}
+              radius="xl"
+              variant={marcada ? 'filled' : 'default'}
+              leftSection={
+                amostra ? (
+                  <Box
+                    aria-hidden
+                    w={16}
+                    h={16}
+                    style={{ borderRadius: '50%', background: amostra, border: '1px solid var(--mantine-color-gray-5)' }}
+                  />
+                ) : undefined
+              }
+              onClick={() => props.aoEscolher(o.value)}
+              styles={{ label: { whiteSpace: 'normal', overflowWrap: 'anywhere', textAlign: 'left' } }}
+            >
+              {o.label}
+            </Button>
+          );
+        })}
+      </Group>
+    </Stack>
+  );
+}
+
+/**
  * Categoria e cor (exata, D-A7) para filtrar no servidor. As opções juntam o cadastro da empresa (só o Dono lê
  * /categorias e /opcoes-grade) com o que aparece nos produtos da 1ª página, para o Vendedor também ter o que escolher.
  */
@@ -128,10 +189,14 @@ function ModalFiltros(props: {
     Promise.all([
       props.api.categorias('produto').catch(() => null),
       props.api.opcoesGrade().catch(() => null),
-      props.api.produtos(),
+      // Todas as páginas (ADR 016): só a 1ª (200) escondia categorias e cores numa loja maior.
+      todasAsPaginas(async (depois) => {
+        const r = await props.api.produtos(undefined, depois);
+        return { itens: r.produtos, proximo: r.proximo };
+      }),
     ]).then(([c, g, p]) => ({
-      categorias: categoriasDoFiltro(c?.categorias ?? null, p.produtos),
-      cores: coresDoFiltro(g?.cores ?? null, p.produtos),
+      categorias: categoriasDoFiltro(c?.categorias ?? null, p.itens),
+      cores: coresDoFiltro(g?.cores ?? null, p.itens),
     })),
   );
   const [categoriaId, setCategoriaId] = useState(props.filtros.categoria?.id ?? '');
@@ -143,21 +208,18 @@ function ModalFiltros(props: {
       {carga.fase === 'erro' && <ErroCarregar mensagem={carga.mensagem} aoTentar={tentarDeNovo} />}
       {carga.fase === 'pronto' && (
         <Stack gap="md" data-filtros-produtos>
-          <NativeSelect
-            size="lg"
-            label="Categoria"
-            autoComplete="off"
-            value={categoriaId}
-            onChange={(e) => setCategoriaId(e.currentTarget.value)}
-            data={[{ value: '', label: 'Todas' }, ...carga.dados.categorias.map((c) => ({ value: c.id, label: c.nome }))]}
+          <ListaOpcoes
+            rotulo="Categoria"
+            valor={categoriaId}
+            aoEscolher={setCategoriaId}
+            opcoes={[{ value: '', label: 'Todas' }, ...carga.dados.categorias.map((c) => ({ value: c.id, label: c.nome }))]}
           />
-          <NativeSelect
-            size="lg"
-            label="Cor"
-            autoComplete="off"
-            value={cor}
-            onChange={(e) => setCor(e.currentTarget.value)}
-            data={[{ value: '', label: 'Todas' }, ...carga.dados.cores]}
+          <ListaOpcoes
+            rotulo="Cor"
+            valor={cor}
+            aoEscolher={setCor}
+            comAmostra
+            opcoes={[{ value: '', label: 'Todas' }, ...carga.dados.cores.map((c) => ({ value: c, label: c }))]}
           />
           <Group gap="xs" wrap="nowrap">
             <Button h={48} variant="default" onClick={() => props.aoAplicar({})}>

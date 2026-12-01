@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconAdjustmentsHorizontal, IconArchive, IconPencil, IconTruckDelivery } from '@tabler/icons-react';
-import type { Produto } from '@ailow/shared';
+import { IconAdjustmentsHorizontal, IconArchive, IconPencil, IconRuler, IconTruckDelivery } from '@tabler/icons-react';
+import type { MedidaItem, Produto } from '@ailow/shared';
 import { ErroApi } from '../../api/cliente';
 import type { Api } from '../../api/endpoints';
 import { SeloEstoque, Valor } from '../../componentes';
@@ -11,8 +11,10 @@ import { Modal } from '../../componentes/navegacao';
 import { fecharModal } from '../config/comum';
 import { EditarProduto } from './EditarProduto';
 import { SeletorVariacao } from './SeletorVariacao';
+import { TabelaMedidas } from './TabelaMedidas';
 import { type Acao, SkuFolha } from './SkuFolha';
-import { mensagemProdutos, rotuloPorte } from './rotulos';
+import { linhaDoProduto } from './modelagem';
+import { mensagemProdutos } from './rotulos';
 
 /**
  * Pop-up de detalhe do produto (UXM-10, S09): nome, categoria, preço (e custo, só para o Dono), variações com o
@@ -33,6 +35,19 @@ export function DetalheProduto(props: {
   // Com 2+ variações, "Chegou mercadoria" e "Ajustar" abrem o seletor de variação (PR01).
   const [escolhendo, setEscolhendo] = useState<Acao | null>(null);
   const [folha, setFolha] = useState<{ skuId: string; acao: Acao } | null>(null);
+  // PR16 / D-P3: o botão "Tabela de medidas" só existe se a empresa tiver medidas (falha ao buscar = sem botão).
+  const [medidas, setMedidas] = useState<MedidaItem[]>([]);
+  const [verMedidas, setVerMedidas] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    props.api
+      .medidasTamanho()
+      .then((m) => vivo && setMedidas(m.itens))
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [props.api]);
   const pecas = p.skus.reduce((soma, s) => soma + s.estoque, 0);
   const skuDaFolha = folha ? p.skus.find((s) => s.id === folha.skuId) : undefined;
 
@@ -50,7 +65,7 @@ export function DetalheProduto(props: {
             {p.nome}
           </Text>
           <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-            {p.categoria_nome} · {rotuloPorte(p.porte)} · nº {String(p.numero).padStart(4, '0')}
+            {linhaDoProduto(p)}
           </Text>
           {p.atributos.length > 0 && (
             <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
@@ -90,6 +105,11 @@ export function DetalheProduto(props: {
             ]}
           />
         )}
+        {medidas.length > 0 && (
+          <Button h={48} variant="light" leftSection={<IconRuler size={22} aria-hidden />} onClick={() => setVerMedidas(true)}>
+            Tabela de medidas
+          </Button>
+        )}
         {props.dono && p.fornecedor && (
           <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
             Fornecedor: {p.fornecedor}
@@ -119,6 +139,11 @@ export function DetalheProduto(props: {
                   <Text size="xs" c="dimmed" ff="monospace">
                     {s.codigo}
                   </Text>
+                  {props.dono && s.custo_efetivo_centavos !== undefined && s.custo_efetivo_centavos !== p.custo_centavos && (
+                    <Text size="xs" c="dimmed" data-custo-variacao-linha>
+                      custo <Valor centavos={s.custo_efetivo_centavos} />
+                    </Text>
+                  )}
                 </Stack>
                 <SeloEstoque atual={s.estoque} minimo={s.estoque_minimo ?? 0} />
               </Group>
@@ -140,6 +165,8 @@ export function DetalheProduto(props: {
         />
       )}
 
+      {verMedidas && <TabelaMedidas itens={medidas} aoFechar={() => setVerMedidas(false)} />}
+
       {folha && skuDaFolha && (
         <SkuFolha
           api={props.api}
@@ -153,6 +180,9 @@ export function DetalheProduto(props: {
             cor: skuDaFolha.cor,
             estoque: skuDaFolha.estoque,
             estoque_minimo: skuDaFolha.estoque_minimo,
+            ...(props.dono && p.custo_centavos !== undefined
+              ? { custo_geral_centavos: p.custo_centavos, custo_centavos: skuDaFolha.custo_centavos ?? null }
+              : {}),
           }}
           aoFechar={() => setFolha(null)}
           aoMudar={props.aoMudar}

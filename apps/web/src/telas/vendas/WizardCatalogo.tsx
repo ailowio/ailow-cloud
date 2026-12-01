@@ -18,6 +18,7 @@ import { ProgressoDoPasso } from '../../componentes/Assistente';
 import { Modal } from '../../componentes/navegacao';
 import { amostraDaCor } from '../produtos/grade';
 import { Carregando } from '../estados';
+import { todasAsPaginas } from '../../lib/todas-as-paginas';
 import { type ItemVenda, caracteristicasDoSku } from './carrinho';
 import { chaveIconeCategoria, resumoEstoqueProduto, type ChaveIconeCategoria } from './icone-categoria';
 import { rotuloEstoqueVenda } from './selo-estoque-venda';
@@ -171,13 +172,17 @@ export function WizardCatalogo(props: {
     setProdutos({ fase: 'carregando' });
     void Promise.all([
       props.api.categorias('produto'),
-      props.api.produtos(),
+      // Todas as páginas (ADR 016): com só a 1ª (200), uma loja maior perdia categorias e peças no catálogo.
+      todasAsPaginas(async (depois) => {
+        const r = await props.api.produtos(undefined, depois);
+        return { itens: r.produtos, proximo: r.proximo };
+      }),
       props.api.opcoesGrade().catch(() => null),
     ])
       .then(([c, p, g]) => {
         if (!ativo) return;
         setCategorias({ fase: 'pronto', dados: c.categorias });
-        setProdutos({ fase: 'pronto', dados: p.produtos });
+        setProdutos({ fase: 'pronto', dados: p.itens });
         const m = new Map<string, string | null>();
         if (g) for (const cor of g.cores) m.set(chaveCor(cor.nome), cor.amostra);
         setAmostras(m);

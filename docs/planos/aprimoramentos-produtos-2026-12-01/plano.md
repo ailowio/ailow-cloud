@@ -13,6 +13,9 @@
 - **D-P4** Deploy: Pedro autorizou o orquestrador a **aprovar** o deploy desta versão (exceção à L-0027, registrada no PR e no diário; vale só para esta entrega).
 - **D-P5** Filtro "abaixo do mínimo" **não** entra em Filtros: o atalho usa a aba "Abaixo do mínimo" que já existe em Produtos.
 - **D-P6** Merge: o orquestrador mergeia cada PR com CI verde (pedido explícito do Pedro em 01/12).
+- **D-P7** (orquestrador, a partir do pedido do Pedro de trocar a lista nativa): o helper `aplicarFiltros` de `produtos-filtros.e2e.ts` troca `selectOption` pela escolha na lista do app (só a mecânica, nenhuma asserção). PR13: em vez de mudar 4 E2E existentes, o passo de ficha segue pulado sem ficha e o passo "Nome" ganha "Acrescentar características".
+- **D-P8** (pedido do Pedro, "um quarto botão"): `produtos-crud.e2e.ts` passa a exigir 4 ações na grade de Produtos do Dono (só a contagem e o nome do teste).
+- **D-P9** (orquestrador, sob a delegação de 01/12; adendo ao ADR 020): `valores_eixo.codigo` opcional (1–3 caracteres) para o sufixo do QR, para que "Slim"/"Plus" tenham nome legível com código SLI/PLU. Descartadas: código derivado do nome (muda ao renomear, colide) e siglas no nome (perde a legibilidade).
 - Asserções de teste existentes que **podem** mudar (e só elas, citando a decisão no commit): as que fixam `porte` obrigatório (D-P1), o texto/ordem das ações do detalhe (PR01), o rótulo do passo "Quantas peças?" (PR12) e o `SegmentedControl` Lista|Catálogo (PR03). Qualquer outra ⇒ PARAR e relatar.
 
 ## Contrato de toda sessão (subagente)
@@ -119,4 +122,10 @@ Ao terminar: 1 commit + relatório (arquivos, testes, evidência, dúvidas). Nã
 ```
 
 ### Estado de retomada — 2026-12-01 (sobrescrever a cada sessão)
-- Plano criado; base `origin/main` `d9051b1` (v1.9.0 em produção). Nenhuma sessão iniciada.
+- **Todas as 16 sessões concluídas** e na main: #52 (Onda 2), #53 (CVE), #54 (Onda 1), #55 (Onda 4), #58 (Onda 3), #60 (Onda 5 + fecho, CHANGELOG 1.10.0). Próximo: tag v1.10.0 → Publicar imagens → Deploy (Approve pelo orquestrador, D-P4).
+- Pendências do Pedro: carregar a tabela de medidas da Marcant em produção (aba Medidas ou seed com `EMPRESA_ID` confirmado: o seed também recria o vínculo categoria-eixos, então não foi rodado); criar o eixo Modelagem pelo botão e ligá-lo às categorias; revisar D-P9 (adendo do ADR 020).
+- (histórico) #53 (fix CVE cross-spawn/libcrypto3) mergeado na main `01bd696`.
+- Onda 1 (PR01–03) = PR #54 aberto (`_wt-prod-1`, main já incorporada); Onda 2 (PR04–05) = PR #52 aberto (`_wt-prod-2`, main já incorporada). Re-run do CI e merge pendentes.
+- Onda 4 (`_wt-prod-4`, base na Onda 2): PR10, PR11 e PR12 commitados, sem push; PR13 em andamento. E2E desses não rodou localmente (só no CI).
+- Onda 3 (`_wt-prod-3`, base na Onda 1): PR06 em andamento; faltam PR07–09. Onda 5 (PR14–16) e o fechamento (CHANGELOG, tag, deploy com Approve pelo orquestrador, D-P4) ainda não começaram.
+- Lições a registrar: L-0002 violada 2× (sed, heredoc) por subagentes; `scripts/dev-parar.mjs` com SyntaxError relatado (não conferido).

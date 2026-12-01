@@ -20,7 +20,6 @@ test('Tamanho único e os demais tamanhos se excluem no passo de tamanhos', asyn
   await page.getByRole('button', { name: nomeCat }).click();
   await continuar(page);
   await page.getByLabel('Nome do modelo').fill(`Peça Único ${s}`);
-  await page.getByRole('button', { name: 'Slim' }).click();
   await continuar(page);
   await expect(page.getByRole('heading', { name: 'Quais tamanhos?' })).toBeVisible();
 

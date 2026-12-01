@@ -158,6 +158,8 @@ export function skusDoFormulario(
   cores: readonly string[],
   linhas: Readonly<Record<string, LinhaEstoque>>,
   eixosExtras: readonly { slug: string; valores: readonly string[] }[] = [],
+  /** PR15: custo próprio por variação (chave = chaveSku); quem não está aqui herda o custo do produto. */
+  custos: Readonly<Record<string, number>> = {},
 ): { skus: SkuNovo[]; pendentes: number } {
   const todas = combinacoesComExtras(tamanhos, cores, eixosExtras);
   if (todas.length === 0) return { skus: [], pendentes: 1 };
@@ -177,6 +179,7 @@ export function skusDoFormulario(
       estoque_inicial: inicial,
       estoque_minimo: minimo,
       extras: c.extras,
+      ...(custos[c.chave] !== undefined ? { custo_centavos: custos[c.chave] } : {}),
     });
   }
   return pendentes === 0 ? { skus, pendentes } : { skus: [], pendentes };

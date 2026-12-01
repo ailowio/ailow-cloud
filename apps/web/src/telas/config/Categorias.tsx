@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Badge, Button, Group, SegmentedControl, Stack, Switch, TagsInput, Text, TextInput } from '@mantine/core';
 import { Modal } from '../../componentes/navegacao';
-import { IconPlus } from '@tabler/icons-react';
+import { IconPlus, IconSettings } from '@tabler/icons-react';
+import { GerenciarProdutos } from '../produtos/GerenciarProdutos';
 import type { Categoria, TipoCategoria } from '@ailow/shared';
 import type { Api } from '../../api/endpoints';
 import { EstadoVazio } from '../../componentes';
@@ -28,6 +29,7 @@ const TEXTOS: Record<TipoCategoria, { vazioTitulo: string; vazioTexto: string; n
 /** RF-CFG-04: duas listas de categorias — de produto (com atributos) e financeiras (despesas e relatório). */
 export function Categorias({ api }: { api: Api }) {
   const [tipo, setTipo] = useState<TipoCategoria>('produto');
+  const [gerenciando, setGerenciando] = useState(false);
   return (
     <Stack gap="md">
       <SegmentedControl
@@ -38,6 +40,13 @@ export function Categorias({ api }: { api: Api }) {
         data={TIPOS_DE_CATEGORIA.map((t) => ({ label: rotuloTipoCategoria(t), value: t }))}
         styles={{ label: { minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
       />
+      {/* PR08: a mesma tela de Gerenciar produtos de Produtos (categorias, tamanhos, cores e eixos). */}
+      {tipo === 'produto' && (
+        <Button variant="default" leftSection={<IconSettings aria-hidden />} onClick={() => setGerenciando(true)}>
+          Gerenciar produtos
+        </Button>
+      )}
+      {gerenciando && <GerenciarProdutos api={api} aoFechar={() => setGerenciando(false)} />}
       {/* key: ao trocar de aba a lista é remontada e busca de novo (com esqueleto). */}
       <ListaCategorias key={tipo} api={api} tipo={tipo} />
     </Stack>

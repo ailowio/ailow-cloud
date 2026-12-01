@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Group, Progress, SimpleGrid, Stack, Switch, Text, TextInput, Title, UnstyledButton } from '@mantine/core';
 import { IconCheck } from '@tabler/icons-react';
 import { useLocation, useNavigate } from 'react-router';
-import type { Categoria, Porte } from '@ailow/shared';
+import type { Categoria } from '@ailow/shared';
 import { MAX_SKUS_POR_PRODUTO, PRECO_MAXIMO_CENTAVOS, chaveCor } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
 import { EstadoVazio } from '../../componentes';
@@ -32,7 +32,9 @@ import {
   lerRascunho,
   rascunhoTemConteudo,
 } from './rascunho-produto';
-import { PORTES_DISPONIVEIS, mensagemProdutos, rotuloPorte } from './rotulos';
+import { custosParaEnvio } from './custo-variacao';
+import { extrasComCodigo } from './modelagem';
+import { mensagemProdutos } from './rotulos';
 import { bpsParaTexto, markupBpsDoPreco, markupInicialBps, percentualParaBps, precoPorMarkup } from './valores-produto';
 
 type PassoFixo = 'categoria' | 'modelo' | 'atributos' | 'tamanhos' | 'cores' | 'grade' | 'custo' | 'preco' | 'estoque';
@@ -43,7 +45,7 @@ const ORDEM_BASE: PassoFixo[] = ['categoria', 'modelo', 'atributos', 'tamanhos',
 
 const TITULOS_FIXOS: Record<PassoFixo, string> = {
   categoria: 'Que tipo de peça é?',
-  modelo: 'Nome e porte',
+  modelo: 'Nome',
   atributos: 'O que ela tem?',
   tamanhos: 'Quais tamanhos?',
   cores: 'Quais cores?',
@@ -129,7 +131,6 @@ function Assistente(props: {
 }) {
   const [categoriaId, setCategoriaId] = useState<string | null>(null);
   const [nome, setNome] = useState('');
-  const [porte, setPorte] = useState<Porte | null>(null);
   const [atributos, setAtributos] = useState<string[]>([]);
   const [tamanhos, setTamanhos] = useState<string[]>([]);
   const [tamanhosExtras, setTamanhosExtras] = useState<string[]>([]);
@@ -140,9 +141,11 @@ function Assistente(props: {
   const [markupTexto, setMarkupTexto] = useState(bpsParaTexto(props.markupBps));
   const [ultimaEdicao, setUltimaEdicao] = useState<'markup' | 'preco'>('markup');
   const [fornecedor, setFornecedor] = useState('');
+  // PR15 / D-P2: custo próprio por variação (chave = chaveSku); vazio = usa o custo geral.
+  const [custosVariacao, setCustosVariacao] = useState<Record<string, number>>({});
   const [linhas, setLinhas] = useState<Record<string, LinhaEstoque>>({});
   const [criado, setCriado] = useState<{ numero: number; codigos: string[] } | null>(null);
-  const [eixosCat, setEixosCat] = useState<{ slug: string; nome: string; valores: string[] }[]>([]);
+  const [eixosCat, setEixosCat] = useState<{ slug: string; nome: string; valores: string[]; codigos: Record<string, string> }[]>([]);
   const [escolhasExtras, setEscolhasExtras] = useState<Record<string, string[]>>({});
   const { pendente, rodar } = useAcao(mensagemProdutos);
   // Rascunho de uma sessão anterior, oferecido no 1º passo. Enquanto houver oferta pendente nada é gravado por cima.
@@ -184,6 +187,9 @@ function Assistente(props: {
             slug: e.slug,
             nome: e.nome,
             valores: (porSlug.get(e.slug)?.valores ?? []).filter((v) => v.ativa).map((v) => v.nome),
+            codigos: Object.fromEntries(
+              (porSlug.get(e.slug)?.valores ?? []).flatMap((v) => (v.codigo ? [[v.nome, v.codigo] as const] : [])),
+            ),
           })),
         );
         setEscolhasExtras(escolhasPendentes.current ?? {});
@@ -241,7 +247,7 @@ function Assistente(props: {
     valores: escolhasExtras[e.slug] ?? [],
   }));
   const grade = combinacoesComExtras(tamanhos, cores, eixosParaGrade);
-  const { skus, pendentes } = skusDoFormulario(tamanhos, cores, linhas, eixosParaGrade);
+  const { skus, pendentes } = skusDoFormulario(tamanhos, cores, linhas, eixosParaGrade, custosParaEnvio(custosVariacao, custo, grade));
 
   // Rascunho (PR12): tudo o que o Dono já digitou, gravado ~400 ms depois da última mudança. Nada de token/PIN.
   const dadosRascunho: DadosRascunho = {
@@ -249,7 +255,8 @@ function Assistente(props: {
     passos,
     categoriaId,
     nome,
-    porte,
+    // D-P1: produto novo não tem porte; o campo fica só por compatibilidade com rascunhos antigos.
+    porte: null,
     atributos,
     tamanhos,
     tamanhosExtras,
@@ -262,6 +269,7 @@ function Assistente(props: {
     ultimaEdicao,
     fornecedor,
     linhas,
+    custosVariacao,
   };
   const gravavel = props.usuarioId !== null && oferta === null && criado === null && rascunhoTemConteudo(dadosRascunho);
   const dadosJson = JSON.stringify(dadosRascunho);
@@ -294,7 +302,6 @@ function Assistente(props: {
     escolhasPendentes.current = d.escolhasExtras;
     setCategoriaId(d.categoriaId);
     setNome(d.nome);
-    setPorte(d.porte);
     setAtributos(d.atributos);
     setTamanhos(d.tamanhos);
     setTamanhosExtras(d.tamanhosExtras);
@@ -306,6 +313,7 @@ function Assistente(props: {
     setUltimaEdicao(d.ultimaEdicao);
     setFornecedor(d.fornecedor);
     setLinhas(d.linhas);
+    setCustosVariacao(d.custosVariacao ?? {});
     setOferta(null);
     // Refaz uma entrada de histórico por passo até o salvo: o Voltar continua recuando um passo por vez.
     const alvo = d.passos.indexOf(d.passo);
@@ -318,7 +326,7 @@ function Assistente(props: {
   const precoOk = preco !== null && preco >= 1 && preco <= PRECO_MAXIMO_CENTAVOS;
   const podeContinuarFixo: Record<PassoFixo, boolean> = {
     categoria: categoria !== null,
-    modelo: nome.trim() !== '' && porte !== null,
+    modelo: nome.trim() !== '',
     atributos: true,
     tamanhos: tamanhos.length > 0,
     cores: cores.length > 0,
@@ -336,19 +344,18 @@ function Assistente(props: {
   }
 
   async function salvar() {
-    if (!categoria || !porte || !precoOk || custo === null || pendentes !== 0) return;
+    if (!categoria || !precoOk || custo === null || pendentes !== 0) return;
     const validos = new Set(categoria.atributos);
     let resultado: { numero: number; codigos: string[] } | null = null;
     const ok = await rodar(async () => {
       const r = await props.api.criarProduto({
         nome: nome.trim(),
         categoria_id: categoria.id,
-        porte,
         atributos: atributos.filter((a) => validos.has(a)),
         fornecedor: fornecedor.trim() === '' ? null : fornecedor.trim(),
         custo_centavos: custo,
         preco_centavos: preco as number,
-        skus,
+        skus: extrasComCodigo(skus, eixosExtras),
       });
       resultado = { numero: r.numero, codigos: r.skus.map((s) => s.codigo) };
     }, 'Produto cadastrado');
@@ -525,30 +532,6 @@ function Assistente(props: {
             value={nome}
             onChange={(e) => setNome(e.currentTarget.value)}
           />
-          <Stack gap={6} role="group" aria-label="Porte">
-            <Text fw={500}>Porte</Text>
-            <SimpleGrid cols={2} spacing="xs">
-              {PORTES_DISPONIVEIS.map((p) => {
-                const marcada = porte === p;
-                return (
-                  <Button
-                    key={p}
-                    h={48}
-                    variant={marcada ? 'light' : 'default'}
-                    aria-pressed={marcada}
-                    style={marcada ? { borderWidth: 2, borderColor: 'var(--ailow-acao)' } : undefined}
-                    leftSection={marcada ? <IconCheck size={16} aria-hidden /> : undefined}
-                    onClick={() => setPorte(p)}
-                  >
-                    {rotuloPorte(p)}
-                  </Button>
-                );
-              })}
-            </SimpleGrid>
-            <Text size="sm" c="dimmed">
-              Slim e Plus são produtos diferentes (modelo, fornecedor e preço próprios).
-            </Text>
-          </Stack>
           {categoria && categoria.atributos.length === 0 && (
             <Stack gap="xs" data-ficha-vazia>
               <Text size="sm" c="dimmed">
@@ -666,7 +649,20 @@ function Assistente(props: {
       {passoAtual === 'grade' && <PassoGrade grade={grade} tamanhos={tamanhos} cores={cores} />}
 
       {passoAtual === 'custo' && (
-        <PassoCusto custo={custo} aoMudarCusto={setCusto} fornecedor={fornecedor} aoMudarFornecedor={setFornecedor} />
+        <PassoCusto
+          custo={custo}
+          aoMudarCusto={setCusto}
+          fornecedor={fornecedor}
+          aoMudarFornecedor={setFornecedor}
+          variacoes={grade}
+          custosVariacao={custosVariacao}
+          aoMudarCustoVariacao={(chave, centavos) =>
+            setCustosVariacao((atual) => {
+              const { [chave]: _, ...resto } = atual;
+              return centavos === null ? resto : { ...resto, [chave]: centavos };
+            })
+          }
+        />
       )}
 
       {passoAtual === 'preco' && (
