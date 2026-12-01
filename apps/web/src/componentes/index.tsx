@@ -118,7 +118,15 @@ export function TecladoPin(props: { onCompleto: (pin: string) => void; desabilit
 }
 
 /** Carrinho: itens, quantidade e total em centavos. */
-export interface ItemCarrinho { codigo: string; nome: string; detalhe: string; precoCentavos: number; qtd: number }
+export interface ItemCarrinho {
+  codigo: string;
+  nome: string;
+  detalhe: string;
+  /** Opcional (VN-A5): "Tamanho: M · Cor: Vermelho" com rótulos; sem isto vale o `detalhe`. */
+  caracteristicas?: { rotulo: string; valor: string }[];
+  precoCentavos: number;
+  qtd: number;
+}
 export function Carrinho(props: { itens: ItemCarrinho[]; onMudar: (codigo: string, delta: number) => void }) {
   const total = props.itens.reduce((a, i) => a + i.precoCentavos * i.qtd, 0);
   if (props.itens.length === 0) {
@@ -135,7 +143,21 @@ export function Carrinho(props: { itens: ItemCarrinho[]; onMudar: (codigo: strin
         >
           {/* Nome nunca é truncado: o vendedor precisa saber o que está no carrinho. */}
           <Text fw={700} fz="md" style={{ overflowWrap: 'anywhere' }}>{i.nome}</Text>
-          <Text size="sm" c="dimmed">{i.detalhe}</Text>
+          {i.caracteristicas?.length ? (
+            <Group gap={6} wrap="wrap" data-caracteristicas>
+              {i.caracteristicas.map((c, n) => (
+                <Group key={c.rotulo} gap={6} wrap="nowrap" data-caracteristica={c.rotulo}>
+                  {n > 0 ? <Text size="sm" c="dimmed" aria-hidden>·</Text> : null}
+                  <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
+                    <Text span c="dimmed" inherit>{c.rotulo}:</Text>{' '}
+                    <Text span fw={600} inherit>{c.valor}</Text>
+                  </Text>
+                </Group>
+              ))}
+            </Group>
+          ) : (
+            <Text size="sm" c="dimmed">{i.detalhe}</Text>
+          )}
           <Group justify="space-between" align="center" wrap="wrap" gap="sm">
             <Group gap={8} wrap="nowrap">
               <ActionIcon variant="default" size={48} aria-label={`Menos ${i.nome}`} onClick={() => props.onMudar(i.codigo, -1)}>−</ActionIcon>

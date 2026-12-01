@@ -34,8 +34,14 @@ describe('itens para refazer a venda', () => {
     ]);
     expect(r.faltando).toEqual([]);
     expect(r.itens).toEqual([
-      { skuId: 'a', codigo: 'A1', nome: 'Peça A1', detalhe: 'M · Preto', precoCentavos: 5500, estoque: 4, qtd: 2 },
-      { skuId: 'b', codigo: 'B1', nome: 'Peça B1', detalhe: 'G · Nude', precoCentavos: 5000, estoque: 3, qtd: 1 },
+      {
+        skuId: 'a', codigo: 'A1', nome: 'Peça A1', detalhe: 'M · Preto', precoCentavos: 5500, estoque: 4, qtd: 2,
+        caracteristicas: [{ rotulo: 'Tamanho', valor: 'M' }, { rotulo: 'Cor', valor: 'Preto' }],
+      },
+      {
+        skuId: 'b', codigo: 'B1', nome: 'Peça B1', detalhe: 'G · Nude', precoCentavos: 5000, estoque: 3, qtd: 1,
+        caracteristicas: [{ rotulo: 'Tamanho', valor: 'G' }, { rotulo: 'Cor', valor: 'Nude' }],
+      },
     ]);
   });
 
