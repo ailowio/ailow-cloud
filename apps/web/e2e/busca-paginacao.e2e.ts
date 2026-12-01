@@ -141,7 +141,9 @@ for (const tela of ['Produtos', 'Etiquetas'] as const) {
       await expect(page.locator('[data-paginacao-texto]')).toContainText(/Página 1 de [2-9]/);
       await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', tema);
       // O rodapé de versão fica fora do <main>; a paginação sticky cola no fundo do main, não da janela.
-      const m = await page.evaluate(() => {
+      // A busca tem debounce de 300 ms: a lista sem filtro já mostra a paginação e pode recarregar no meio da
+      // medição (falhou 2× no CI em 01/12). Mede de novo até a paginação estar no DOM; as asserções não mudam.
+      const medir = () => page.evaluate(() => {
         const raiz = document.documentElement;
         const main = document.querySelector('main');
         const el = document.querySelector('nav[aria-label="Paginação"]') as HTMLElement | null;
@@ -156,6 +158,8 @@ for (const tela of ['Produtos', 'Etiquetas'] as const) {
           menores: botoes.filter((b) => b.height < 48 || b.width < 48).length,
         };
       });
+      await expect.poll(async () => (await medir()).nav, { timeout: 5000 }).toBe(true);
+      const m = await medir();
       expect(m.largura, 'overflow horizontal').toBeLessThanOrEqual(0);
       expect(m.altura, 'rolagem da página (só o conteúdo rola)').toBeLessThanOrEqual(0);
       expect(m.nav, 'paginação presente').toBe(true);
