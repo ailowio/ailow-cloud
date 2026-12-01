@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Stack, Text, TextInput } from '@mantine/core';
-import { IconAlertTriangle, IconListDetails, IconPlus, IconQrcode, IconSearch } from '@tabler/icons-react';
+import { IconAlertTriangle, IconListDetails, IconPlus, IconQrcode, IconSearch, IconSettings } from '@tabler/icons-react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import type { Perfil, Produto } from '@ailow/shared';
 import { useSairDoAssistente, useVoltar } from '../../componentes/navegacao';
@@ -22,6 +22,7 @@ import { DetalheProduto } from './DetalheProduto';
 import { Etiquetas } from './Etiquetas';
 import { type FiltrosProdutos, consultaDosFiltros, quantosFiltros } from './filtros-produtos';
 import { BarraProdutos, type VisaoProdutos, useVisaoProdutos } from './FiltrosProdutos';
+import { GerenciarProdutos } from './GerenciarProdutos';
 import { NovoProduto } from './NovoProduto';
 import { abaDaConsulta } from './rotulos';
 import { type SkuAberto, SkuFolha } from './SkuFolha';
@@ -101,6 +102,7 @@ function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: (
   // Folha aberta e contador que força a lista a buscar de novo depois de mexer no estoque.
   const [aberto, setAberto] = useState<SkuAberto | null>(null);
   const [rodada, setRodada] = useState(0);
+  const [gerenciando, setGerenciando] = useState(false);
 
   // Espera a pessoa parar de digitar para não chamar a API a cada letra.
   useEffect(() => {
@@ -119,7 +121,18 @@ function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: (
             aba === 'todos'
               ? { id: 'baixo', rotulo: 'Abaixo do mínimo', icone: <IconAlertTriangle size={32} stroke={1.75} />, aoTocar: () => setAba('baixo') }
               : { id: 'todos', rotulo: 'Todos os produtos', icone: <IconListDetails size={32} stroke={1.75} />, aoTocar: () => setAba('todos') },
+            // PR08 (D-P8): categorias, tamanhos, cores e eixos num lugar só.
+            { id: 'gerenciar', rotulo: 'Gerenciar produtos', icone: <IconSettings size={32} stroke={1.75} />, aoTocar: () => setGerenciando(true) },
           ]}
+        />
+      )}
+      {gerenciando && (
+        <GerenciarProdutos
+          api={props.api}
+          aoFechar={() => {
+            setGerenciando(false);
+            setRodada((r) => r + 1);
+          }}
         />
       )}
 
