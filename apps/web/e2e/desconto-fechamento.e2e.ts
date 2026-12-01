@@ -60,7 +60,8 @@ for (const tema of TEMAS) {
     expect(m.transbordo, `${tema}: rolagem horizontal`).toBeLessThanOrEqual(0);
     expect(m.transbordoGrupo).toBeLessThanOrEqual(0);
     expect(m.textoCortado, `${tema}: rótulo cortado`).toBe(false);
-    for (const nome of ['Nenhum', '%', 'R$']) {
+    // D-V7: o nome acessível é completo; o texto visível continua curto.
+    for (const nome of ['Sem desconto', 'Desconto percentual', 'Desconto em reais']) {
       await expect(grupo.getByRole('button', { name: nome })).toBeVisible();
       await expect(grupo.getByRole('button', { name: nome }).locator('svg')).toHaveCount(1);
     }
@@ -71,9 +72,9 @@ for (const tema of TEMAS) {
 
 test('Desconto percentual de 10% fecha a venda com R$ 89,10', async ({ page }) => {
   await irAoFechamento(page, 'light');
-  await page.locator('[data-desconto-modos]').getByRole('button', { name: '%' }).click();
-  await expect(page.locator('[data-desconto-modos]').getByRole('button', { name: '%' })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByLabel('Percentual').fill('10');
+  await page.locator('[data-desconto-modos]').getByRole('button', { name: 'Desconto percentual' }).click();
+  await expect(page.locator('[data-desconto-modos]').getByRole('button', { name: 'Desconto percentual' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('textbox', { name: 'Percentual' }).fill('10');
   await expect(page.getByText(/^Total/)).toContainText('89,10');
   await page.getByRole('button', { name: 'Pix' }).click();
   await page.getByRole('button', { name: 'Finalizar' }).click();
@@ -83,8 +84,8 @@ test('Desconto percentual de 10% fecha a venda com R$ 89,10', async ({ page }) =
 
 test('Desconto em reais de R$ 10,00 fecha a venda com R$ 89,00', async ({ page }) => {
   await irAoFechamento(page, 'dark');
-  await page.locator('[data-desconto-modos]').getByRole('button', { name: 'R$' }).click();
-  await page.getByLabel('Desconto em reais').fill('10,00');
+  await page.locator('[data-desconto-modos]').getByRole('button', { name: 'Desconto em reais' }).click();
+  await page.getByRole('textbox', { name: 'Desconto em reais' }).fill('10,00');
   await expect(page.getByText(/^Total/)).toContainText('89,00');
   await page.getByRole('button', { name: 'Pix' }).click();
   await page.getByRole('button', { name: 'Finalizar' }).click();
