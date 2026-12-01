@@ -10,6 +10,12 @@ describe('WizardCatalogo UI (UX voz 17/11)', () => {
     expect(fonte).toContain('resumoEstoqueProduto');
   });
 
+  it('D-V3: prop opcional embutido renderiza sem Modal; padrão continua modal', () => {
+    expect(fonte).toMatch(/embutido\?:\s*boolean/);
+    expect(fonte).toMatch(/props\.embutido/);
+    expect(fonte).toContain('<Modal ');
+  });
+
   it('Opcao de produto mostra preço e estoque', () => {
     expect(fonte).toContain('Valor');
     expect(fonte).toMatch(/rotuloEstoqueVenda|em estoque/);

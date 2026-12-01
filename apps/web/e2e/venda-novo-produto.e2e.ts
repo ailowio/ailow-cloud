@@ -11,14 +11,14 @@ test('V03: Dono vê Novo produto no centro; cancelar mantém o carrinho', async 
   const grade = page.locator('[data-grade-acoes]').first();
   await expect(grade.getByRole('button', { name: 'Escanear' })).toBeVisible();
   await expect(grade.getByRole('button', { name: 'Novo produto' })).toBeVisible();
-  // Catálogo usa descricao como aria-label ("Todos os produtos")
-  await expect(grade.getByRole('button', { name: 'Todos os produtos' })).toBeVisible();
+  // D-V3: o Catálogo saiu da grade (agora é a alternância Lista | Catálogo)
+  await expect(grade.getByRole('button', { name: 'Todos os produtos' })).toHaveCount(0);
 
-  // Ordem na 1ª linha: Escanear · Novo produto · Catálogo
+  // Ordem na linha: Escanear · Novo produto · Gerenciar · Finalizar
   const rotulos = await grade.getByRole('button').evaluateAll((els) =>
     els.map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim()),
   );
-  expect(rotulos.slice(0, 3)).toEqual(['Escanear', 'Novo produto', 'Todos os produtos']);
+  expect(rotulos.slice(0, 2)).toEqual(['Escanear', 'Novo produto']);
 
   await page.getByLabel('Buscar').fill(peca.codigo);
   await page.locator('[data-toque="peca"]', { hasText: peca.codigo }).click();
@@ -53,6 +53,6 @@ test('V03: Vendedor não vê Novo produto na venda', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Vendas' }).click();
   await expect(page.getByRole('button', { name: 'Escanear' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Todos os produtos' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Catálogo' })).toBeAttached();
   await expect(page.getByRole('button', { name: 'Novo produto' })).toHaveCount(0);
 });

@@ -48,9 +48,15 @@ test('rascunho: 3 linhas de estoque sobrevivem a recarregar; Continuar restaura;
 
   // A gravação é atrasada em ~400 ms: espera aparecer no aparelho antes de recarregar.
   await expect.poll(() => rascunhosNoAparelho(page)).toBe(1);
+  // O localStorage guarda o JSON como texto: confere o valor lido (parseado), não o texto com aspas escapadas.
   await expect
-    .poll(() => page.evaluate(() => JSON.stringify(Object.entries(localStorage).find(([k]) => k.startsWith('ailow:rascunho-produto:')))))
-    .toContain('"9"');
+    .poll(() =>
+      page.evaluate(() => {
+        const par = Object.entries(localStorage).find(([k]) => k.startsWith('ailow:rascunho-produto:'));
+        return par ? par[1] : '';
+      }),
+    )
+    .toContain('"inicial":"9"');
 
   await page.reload();
   await abrirNovoProduto(page);

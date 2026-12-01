@@ -64,8 +64,9 @@ test('categoria sem ficha: acrescentar "Bojo" grava na categoria, aparece marcad
   await page.getByLabel('Preço de venda').fill('');
   await page.getByLabel('Preço de venda').pressSequentially('9000');
   await continuar(page);
-  await page.getByLabel('Tenho').first().fill('2');
-  await page.getByLabel('Mínimo').first().fill('1');
+  // índice 0 é o campo "Mesmo valor para todos"; a linha do único SKU (P, Preto) é a 1.
+  await page.getByLabel('Tenho').nth(1).fill('2');
+  await page.getByLabel('Mínimo').nth(1).fill('1');
   await page.locator('[data-botao="principal"]').click();
   await expect(page.getByText(/cadastrado/).first()).toBeVisible();
 

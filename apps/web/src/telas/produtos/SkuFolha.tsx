@@ -1,7 +1,7 @@
-import { useState } from 'react';
-import { Button, Group, Stack, Text, TextInput } from '@mantine/core';
+import { type ReactNode, useState } from 'react';
+import { Button, Group, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
 import { Modal } from '../../componentes/navegacao';
-import { IconCheck } from '@tabler/icons-react';
+import { IconMinus, IconPlus, IconTruckDelivery } from '@tabler/icons-react';
 import type { AjusteEstoque } from '@ailow/shared';
 import type { Api } from '../../api/endpoints';
 import { SeloEstoque } from '../../componentes';
@@ -30,10 +30,11 @@ export interface SkuAberto {
 
 export type Acao = 'chegou' | 'mais' | 'tirar';
 
-const ACOES: { id: Acao; rotulo: string; sugestoes: string[] }[] = [
-  { id: 'chegou', rotulo: 'Chegou mercadoria (+)', sugestoes: ['Chegou pedido', 'Reposição'] },
-  { id: 'mais', rotulo: 'Ajustar para mais (+)', sugestoes: ['Contagem', 'Devolução'] },
-  { id: 'tirar', rotulo: 'Tirar do estoque (−)', sugestoes: ['Peça com defeito', 'Perda', 'Contagem'] },
+// `rotulo` é o nome completo (aria-label); `curto` é o que aparece no botão (3 numa linha a 360 px, PR02).
+const ACOES: { id: Acao; rotulo: string; curto: string; icone: ReactNode; sugestoes: string[] }[] = [
+  { id: 'chegou', rotulo: 'Chegou mercadoria (+)', curto: 'Chegou', icone: <IconTruckDelivery size={24} aria-hidden />, sugestoes: ['Chegou pedido', 'Reposição'] },
+  { id: 'mais', rotulo: 'Ajustar para mais (+)', curto: 'Ajustar +', icone: <IconPlus size={24} aria-hidden />, sugestoes: ['Contagem', 'Devolução'] },
+  { id: 'tirar', rotulo: 'Tirar do estoque (−)', curto: 'Tirar −', icone: <IconMinus size={24} aria-hidden />, sugestoes: ['Peça com defeito', 'Perda', 'Contagem'] },
 ];
 
 /** Corpo do contrato (RF-PRO-04): entrada é sempre positiva; ajuste leva o sinal. */
@@ -192,23 +193,27 @@ function AjusteForm(props: { api: Api; skuId: string; estoque: number; acaoInici
       <Text fw={650} fz="lg">
         Mexer no estoque
       </Text>
-      <Stack gap="xs" role="group" aria-label="O que aconteceu?">
+      <SimpleGrid cols={3} spacing="xs" role="group" aria-label="O que aconteceu?">
         {ACOES.map((a) => {
           const marcada = acao === a.id;
           return (
             <Button
               key={a.id}
-              h={48}
+              h={72}
+              px={4}
+              py={8}
               variant={marcada ? 'filled' : 'default'}
               aria-pressed={marcada}
-              leftSection={marcada ? <IconCheck size={16} aria-hidden /> : undefined}
+              aria-label={a.rotulo}
+              styles={{ inner: { flexDirection: 'column', gap: 2 }, section: { margin: 0 } }}
+              leftSection={a.icone}
               onClick={() => setAcao(a.id)}
             >
-              {a.rotulo}
+              {a.curto}
             </Button>
           );
         })}
-      </Stack>
+      </SimpleGrid>
       <TextInput
         label="Quantas peças?"
         size="lg"

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Center, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
 import {
   IconAlertCircle,
   IconCamera,
-  IconCategory,
+  IconLayoutGrid,
+  IconList,
   IconPlus,
   IconReportAnalytics,
   IconShoppingCartCheck,
@@ -12,6 +13,7 @@ import { chaveCor, type Perfil, type Produto } from '@ailow/shared';
 import type { Api } from '../../api/endpoints';
 import { GradeAcoes } from '../../componentes/GradeAcoes';
 import { Paginacao, usePaginacao } from '../../componentes/Paginacao';
+import { avisarErro } from '../../lib/avisos';
 import { AVISO_CORTE, avisoDeCorte, mesclarBusca } from '../../lib/busca-servidor';
 import { useBuscaNoServidor, useTextoComEspera } from '../../lib/useBuscaNoServidor';
 import { amostraDaCor } from '../produtos/grade';
@@ -20,9 +22,9 @@ import { Carregando, useCarregar } from '../estados';
 import { BarraCarrinho } from './BarraCarrinho';
 import { CartaoPecaVenda } from './CartaoPecaVenda';
 import {
-  MENSAGEM_SEM_ESTOQUE,
   type ItemVenda,
   acrescentar,
+  caracteristicasDoSku,
   mudarQuantidade,
   quantidadeItens,
   subtotalCentavos,
@@ -31,6 +33,8 @@ import { Scanner } from './Scanner';
 import { WizardCatalogo } from './WizardCatalogo';
 
 const SEM_PRODUTOS: Produto[] = [];
+/** D-V4: duração do toast de aviso da venda (sem estoque, peça não achada). */
+const DURACAO_AVISO_MS = 5000;
 /** Opções de peças por página na busca da venda; padrão 5. */
 const POR_PAGINA_OPCOES = [5, 10, 20] as const;
 const POR_PAGINA_PADRAO = 5;
@@ -45,6 +49,7 @@ function pecaDe(produto: Produto, sku: Produto['skus'][number]): Omit<ItemVenda,
     detalhe: sku.eixos?.length
       ? sku.eixos.map((e) => e.valor).join(' · ')
       : `${sku.tamanho} · ${sku.cor}`,
+    caracteristicas: caracteristicasDoSku(sku),
     precoCentavos: produto.preco_centavos,
     estoque: sku.estoque,
     estoqueMinimo: sku.estoque_minimo,
@@ -71,8 +76,8 @@ export function MontarVenda(props: {
 }) {
   const [busca, setBusca] = useState(props.buscaInicial ?? '');
   const [lendo, setLendo] = useState(false);
-  const [catalogo, setCatalogo] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
+  /** D-V3: visão da tela (só em memória): lista com busca ou catálogo embutido. */
+  const [visao, setVisao] = useState<'lista' | 'catalogo'>('lista');
   const [porPagina, setPorPagina] = useState(POR_PAGINA_PADRAO);
   const consulta = useTextoComEspera(busca, 250);
   const dono = props.perfil === 'dono';
@@ -130,16 +135,21 @@ export function MontarVenda(props: {
   const temCarrinho = qtdCarrinho > 0;
   const mostrandoSugestoes = consulta === '';
 
+  /** VN-A4 / D-V4: aviso da venda (sem estoque, peça não achada) é toast vermelho de 5 s, visível sem rolar. */
+  function avisar(mensagem: string | null) {
+    if (mensagem) avisarErro(mensagem, DURACAO_AVISO_MS);
+  }
+
   function entrar(peca: Omit<ItemVenda, 'qtd'>) {
     const r = acrescentar(props.itens, peca);
     props.aoMudar(r.itens);
-    setAviso(r.aviso);
+    avisar(r.aviso);
   }
 
   function ajustar(codigo: string, delta: number) {
     const r = mudarQuantidade(props.itens, codigo, delta);
     props.aoMudar(r.itens);
-    setAviso(r.aviso);
+    avisar(r.aviso);
   }
 
   async function aoCodigo(codigo: string) {
@@ -151,11 +161,12 @@ export function MontarVenda(props: {
         codigo: sku.codigo,
         nome: sku.nome,
         detalhe: `${sku.tamanho} · ${sku.cor}`,
+        caracteristicas: caracteristicasDoSku(sku),
         precoCentavos: sku.preco_centavos,
         estoque: sku.estoque,
       });
     } catch {
-      setAviso('Não achei essa peça. Confira a etiqueta ou use Buscar.');
+      avisar('Não achei essa peça. Confira a etiqueta ou use Buscar.');
     }
   }
 
@@ -175,13 +186,6 @@ export function MontarVenda(props: {
         ]
       : []),
     {
-      id: 'catalogo',
-      rotulo: 'Catálogo',
-      descricao: 'Todos os produtos',
-      icone: <IconCategory size={icone} stroke={1.75} />,
-      aoTocar: () => setCatalogo(true),
-    },
-    {
       id: 'gerenciar',
       rotulo: 'Gerenciar',
       descricao: 'Gerenciar vendas (Relatório)',
@@ -200,14 +204,43 @@ export function MontarVenda(props: {
 
   return (
     <Stack gap="sm">
-      {/* V03: 1ª fileira Escanear · Novo produto · Catálogo; 2ª Gerenciar · Finalizar (cols=3 wrap). */}
-      <GradeAcoes cols={3} densidade="compacta" acoes={acoes} />
-      <WizardCatalogo
-        aberto={catalogo}
-        api={props.api}
-        aoFechar={() => setCatalogo(false)}
-        aoEscolher={entrar}
+      {/* D-V3: todas as ações numa linha (Dono 4, Vendedor 3). */}
+      <GradeAcoes cols={dono ? 4 : 3} densidade="compacta" acoes={acoes} />
+      <SegmentedControl
+        fullWidth
+        size="md"
+        aria-label="Visão das peças"
+        value={visao}
+        onChange={(v) => setVisao(v as 'lista' | 'catalogo')}
+        color="var(--ailow-acao)"
+        style={{ '--sc-label-color': 'var(--ailow-sobre-acao)' }}
+        styles={{ label: { minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
+        data={[
+          {
+            value: 'lista',
+            label: (
+              <Center style={{ gap: 8 }}>
+                <IconList size={18} stroke={1.75} aria-hidden />
+                <span>Lista</span>
+              </Center>
+            ),
+          },
+          {
+            value: 'catalogo',
+            label: (
+              <Center style={{ gap: 8 }}>
+                <IconLayoutGrid size={18} stroke={1.75} aria-hidden />
+                <span>Catálogo</span>
+              </Center>
+            ),
+          },
+        ]}
       />
+      {visao === 'catalogo' && (
+        <WizardCatalogo embutido aberto api={props.api} aoFechar={() => setVisao('lista')} aoEscolher={entrar} />
+      )}
+      {visao === 'lista' && (
+        <>
       {/* No celular o teclado só abre ao tocar em Buscar (sem foco automático). */}
       <TextInput size="lg" label="Buscar" placeholder="Nome, código ou preço" value={busca} onChange={(e) => setBusca(e.currentTarget.value)} autoComplete="off" />
       {carregando && <Carregando linhas={2} />}
@@ -261,10 +294,7 @@ export function MontarVenda(props: {
           />
         )}
       </Stack>
-      {aviso && (
-        <Alert color="red" icon={<IconAlertCircle />} role="alert">
-          {aviso === MENSAGEM_SEM_ESTOQUE ? MENSAGEM_SEM_ESTOQUE : aviso}
-        </Alert>
+        </>
       )}
       <BarraCarrinho quantidade={qtdCarrinho} totalCentavos={subtotalCentavos(props.itens)} aoAbrir={props.aoCarrinho} />
     </Stack>

@@ -1,6 +1,7 @@
-import { ActionIcon, Badge, Box, Group, Stack, Text, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Badge, Box, Group, Stack, Text, UnstyledButton, VisuallyHidden } from '@mantine/core';
 import { IconAlertTriangle } from '@tabler/icons-react';
 import { Valor } from '../../componentes';
+import type { Caracteristica } from './carrinho';
 import {
   corBadgeEstoque,
   estoqueBaixo,
@@ -13,6 +14,7 @@ export type PecaDoCard = {
   codigo: string;
   nome: string;
   detalhe: string;
+  caracteristicas?: Caracteristica[];
   precoCentavos: number;
   estoque: number;
   estoqueMinimo?: number;
@@ -39,7 +41,9 @@ export function CartaoPecaVenda(props: {
       onClick={aoTocar}
       className="ailow-cartao"
       data-toque="peca"
-      style={{ minHeight: 48, padding: 12, textAlign: 'left', width: '100%' }}
+      // position: relative segura o VisuallyHidden (absoluto) do SKU dentro do card; sem isso ele escapa do recorte
+      // do <main> que rola e a PÁGINA passa a rolar (UXM-01/02).
+      style={{ minHeight: 48, padding: 12, textAlign: 'left', width: '100%', position: 'relative' }}
     >
       <Group gap="sm" wrap="nowrap" align="flex-start">
         {amostra && (
@@ -61,9 +65,18 @@ export function CartaoPecaVenda(props: {
           <Text fw={650} style={{ overflowWrap: 'anywhere' }}>
             {peca.nome}
           </Text>
-          <Text size="sm" c="dimmed">
-            {peca.detalhe} · {peca.codigo}
-          </Text>
+          {(peca.caracteristicas ?? []).map((c) => (
+            <Text key={c.rotulo} size="sm" data-caracteristica style={{ overflowWrap: 'anywhere' }}>
+              <Text span c="dimmed">
+                {c.rotulo}:
+              </Text>{' '}
+              <Text span fw={600}>
+                {c.valor}
+              </Text>
+            </Text>
+          ))}
+          {/* O SKU não aparece (D-V2), mas segue no texto para leitor de tela e para localizar o card. */}
+          <VisuallyHidden>{peca.codigo}</VisuallyHidden>
           <Badge
             data-estoque
             data-tom={tom}

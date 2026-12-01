@@ -14,7 +14,7 @@ cd "$(dirname "$0")/.."
 PORTA_API="${PORTA_API:-3004}"
 PORTA_PG="${PORTA_PG:-15434}"
 PORTA_WEB="${PORTA_WEB:-4174}"
-BANCO="ailow-e2e-db"
+BANCO="ailow-e2e-db-${PORTA_PG}" # inclui a porta: duas execuções em portas diferentes não se destroem
 WEB_PID=""
 
 # shellcheck source=lib/ambiente-efemero.sh
