@@ -41,7 +41,9 @@ export function CartaoPecaVenda(props: {
       onClick={aoTocar}
       className="ailow-cartao"
       data-toque="peca"
-      style={{ minHeight: 48, padding: 12, textAlign: 'left', width: '100%' }}
+      // position: relative segura o VisuallyHidden (absoluto) do SKU dentro do card; sem isso ele escapa do recorte
+      // do <main> que rola e a PÁGINA passa a rolar (UXM-01/02).
+      style={{ minHeight: 48, padding: 12, textAlign: 'left', width: '100%', position: 'relative' }}
     >
       <Group gap="sm" wrap="nowrap" align="flex-start">
         {amostra && (
