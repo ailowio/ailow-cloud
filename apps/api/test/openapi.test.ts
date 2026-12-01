@@ -84,6 +84,8 @@ describe('OpenAPI do módulo de acesso', () => {
     'put /eixos-grade/valores/{id}',
     'get /categorias/{id}/eixos',
     'put /categorias/{id}/eixos',
+    'get /produtos/medidas-tamanho',
+    'put /produtos/medidas-tamanho',
     'post /skus/{id}/estoque',
     'put /skus/{id}/custo',
     'get /skus/{id}/movimentos',

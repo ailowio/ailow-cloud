@@ -51,7 +51,8 @@ describe('migração produtos-modelagem-custo-sku', () => {
     await rodar('up');
     expect(await estado()).toEqual({ porte_nulo: 'YES', tem_custo_sku: true, pode_atualizar: true });
 
-    await rodar('down', 1);
+    // 2 etapas: a medidas-tamanho (PR05) é posterior e desce primeiro; depois desce esta.
+    await rodar('down', 2);
     expect(await estado()).toEqual({ porte_nulo: 'NO', tem_custo_sku: false, pode_atualizar: false });
 
     await rodar('up');
