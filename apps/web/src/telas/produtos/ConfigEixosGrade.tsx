@@ -4,6 +4,7 @@ import type { EixoGrade } from '@ailow/shared';
 import type { Api } from '../../api/endpoints';
 import { EstadoVazio } from '../../componentes';
 import { useAcao } from '../config/comum';
+import { PRESET_MODELAGEM } from './modelagem';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
 
 /**
@@ -42,6 +43,22 @@ export function ListaEixosGrade({ api }: { api: Api }) {
           custom.map((e) => <LinhaEixo key={e.id} eixo={e} api={api} aoMudar={() => void recarregar()} />)
         )}
       </Stack>
+      {!carga.dados.eixos.some((e) => e.nome.trim().toLowerCase() === PRESET_MODELAGEM.nome.toLowerCase()) && (
+        <Button
+          variant="light"
+          mih={48}
+          loading={pendente}
+          onClick={() =>
+            void rodar(async () => {
+              const { id } = await api.criarEixoGrade({ nome: PRESET_MODELAGEM.nome, tipo_valor: 'texto' });
+              for (const v of PRESET_MODELAGEM.valores) await api.criarValorEixo(id, { nome: v.nome, codigo: v.codigo });
+              await recarregar();
+            }, 'Eixo Modelagem criado')
+          }
+        >
+          Criar eixo Modelagem (Slim, Plus)
+        </Button>
+      )}
       <Group align="flex-end" wrap="nowrap">
         <TextInput
           label="Novo eixo"
@@ -72,6 +89,7 @@ export function ListaEixosGrade({ api }: { api: Api }) {
 
 function LinhaEixo({ eixo, api, aoMudar }: { eixo: EixoGrade; api: Api; aoMudar: () => void }) {
   const [valor, setValor] = useState('');
+  const [codigo, setCodigo] = useState('');
   const { pendente, rodar } = useAcao();
   return (
     <Stack gap="xs" p="sm" style={{ border: '1px solid var(--mantine-color-default-border)', borderRadius: 8 }}>
@@ -92,6 +110,15 @@ function LinhaEixo({ eixo, api, aoMudar }: { eixo: EixoGrade; api: Api; aoMudar:
           />
         ))}
       </Group>
+      <TextInput
+        label="Código na etiqueta (até 3)"
+        description="Opcional. Só precisa se o nome tiver mais de 3 letras."
+        maxLength={3}
+        autoComplete="off"
+        placeholder="SLI"
+        value={codigo}
+        onChange={(ev) => setCodigo(ev.currentTarget.value)}
+      />
       <Group wrap="nowrap" align="flex-end">
         <TextInput
           label="Novo valor"
@@ -107,8 +134,9 @@ function LinhaEixo({ eixo, api, aoMudar }: { eixo: EixoGrade; api: Api; aoMudar:
           disabled={valor.trim() === ''}
           onClick={() =>
             void rodar(async () => {
-              await api.criarValorEixo(eixo.id, { nome: valor.trim() });
+              await api.criarValorEixo(eixo.id, { nome: valor.trim(), codigo: codigo.trim() === '' ? undefined : codigo.trim() });
               setValor('');
+              setCodigo('');
               aoMudar();
             }, 'Valor adicionado')
           }

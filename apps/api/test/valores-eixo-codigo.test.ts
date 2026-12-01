@@ -3,7 +3,7 @@ import type pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPool } from '../src/db.js';
 import {
-  Cliente,
+  type Cliente,
   Relogio,
   adminPool,
   appDeTeste,

@@ -2,7 +2,7 @@ import { Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { IconChevronRight } from '@tabler/icons-react';
 import type { Produto } from '@ailow/shared';
 import { Valor } from '../../componentes';
-import { rotuloPorte } from './rotulos';
+import { linhaDoProduto } from './modelagem';
 
 /** Tocar no cartão abre o pop-up de detalhe do produto (UXM-10); as variações ficam lá. */
 export function CartaoProduto(props: { produto: Produto; dono: boolean; aoAbrir: () => void }) {
@@ -17,7 +17,7 @@ export function CartaoProduto(props: { produto: Produto; dono: boolean; aoAbrir:
             {p.nome}
           </Text>
           <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-            {p.categoria_nome} · {rotuloPorte(p.porte)} · nº {String(p.numero).padStart(4, '0')}
+            {linhaDoProduto(p)}
           </Text>
           <Group gap="sm">
             <Text fz="lg">

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { abrirInicio, entrarComoDono, sufixoUnico } from './apoio';
 
 // PR13 (plano Aprimoramentos produtos 01/12): categoria sem ficha (ex.: "Sutiã" recém-criada) ganha, no passo
-// "Nome e porte", o atalho "Acrescentar características"; grava na categoria pela API e o passo "O que ela tem?"
+// "Nome", o atalho "Acrescentar características"; grava na categoria pela API e o passo "O que ela tem?"
 // passa a existir com a característica já marcada. Dados com nome único (L-0025).
 
 const continuar = (page: Page) => page.locator('[data-botao="principal"]').click();
@@ -31,10 +31,9 @@ test('categoria sem ficha: acrescentar "Bojo" grava na categoria, aparece marcad
   await page.getByRole('button', { name: nomeCat }).click();
   await continuar(page);
 
-  await expect(page.getByRole('heading', { name: 'Nome e porte' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nome', exact: true })).toBeVisible();
   await expect(page.getByText('Características como renda ou bojo ajudam a achar a peça; não geram variações.')).toBeVisible();
   await page.getByLabel('Nome do modelo').fill(nome);
-  await page.getByRole('button', { name: 'Slim' }).click();
   await page.getByRole('button', { name: /Acrescentar características/ }).click();
   await page.getByLabel('Nova característica').fill('Bojo');
   await page.getByRole('button', { name: 'Acrescentar', exact: true }).click();

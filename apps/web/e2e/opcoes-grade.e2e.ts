@@ -36,7 +36,6 @@ async function irAteTamanhos(page: Page, api: APIRequestContext, s: string) {
   await page.getByRole('button', { name: nomeCat }).click();
   await continuar(page);
   await page.getByLabel('Nome do modelo').fill(`Peça Grade ${s}`);
-  await page.getByRole('button', { name: 'Slim' }).click();
   await continuar(page);
   await expect(page.getByRole('heading', { name: 'Quais tamanhos?' })).toBeVisible();
 }

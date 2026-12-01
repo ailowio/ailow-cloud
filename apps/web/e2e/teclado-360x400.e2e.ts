@@ -55,7 +55,7 @@ test('Novo produto: com o teclado aberto, "Nome do modelo" e Continuar ficam à 
   await page.getByRole('button', { name: 'Novo produto' }).first().click();
   await page.getByRole('button', { name: nomeCat }).click();
   await principal(page).click();
-  await expect(page.getByRole('heading', { name: 'Nome e porte' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nome', exact: true })).toBeVisible();
 
   await conferirComTeclado(page, page.getByLabel('Nome do modelo'), principal(page), 'Novo produto / nome');
   await expect(principal(page)).toHaveText('Continuar');

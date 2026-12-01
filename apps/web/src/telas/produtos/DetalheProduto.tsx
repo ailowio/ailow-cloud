@@ -11,7 +11,8 @@ import { Modal } from '../../componentes/navegacao';
 import { fecharModal } from '../config/comum';
 import { EditarProduto } from './EditarProduto';
 import { type Acao, SkuFolha } from './SkuFolha';
-import { mensagemProdutos, rotuloPorte } from './rotulos';
+import { linhaDoProduto } from './modelagem';
+import { mensagemProdutos } from './rotulos';
 
 /**
  * Pop-up de detalhe do produto (UXM-10, S09): nome, categoria, preço (e custo, só para o Dono), variações com o
@@ -49,7 +50,7 @@ export function DetalheProduto(props: {
             {p.nome}
           </Text>
           <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-            {p.categoria_nome} · {rotuloPorte(p.porte)} · nº {String(p.numero).padStart(4, '0')}
+            {linhaDoProduto(p)}
           </Text>
           {p.atributos.length > 0 && (
             <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>

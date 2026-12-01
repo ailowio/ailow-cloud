@@ -135,16 +135,19 @@ function Formulario(props: {
         </Stack>
       )}
 
-      <Stack gap={6} role="group" aria-label="Porte">
-        <Text fw={500}>Porte</Text>
-        <Group grow gap="xs">
-          {PORTES_DISPONIVEIS.map((p) => (
-            <Button key={p} h={48} variant={f.porte === p ? 'filled' : 'default'} aria-pressed={f.porte === p} onClick={() => mudar({ porte: p })}>
-              {rotuloPorte(p)}
-            </Button>
-          ))}
-        </Group>
-      </Stack>
+      {/* D-P1: porte é legado; só aparece (e pode ser mantido ou trocado) em produto que já tem. */}
+      {f.porte !== null && (
+        <Stack gap={6} role="group" aria-label="Porte">
+          <Text fw={500}>Porte</Text>
+          <Group grow gap="xs">
+            {PORTES_DISPONIVEIS.map((p) => (
+              <Button key={p} h={48} variant={f.porte === p ? 'filled' : 'default'} aria-pressed={f.porte === p} onClick={() => mudar({ porte: p })}>
+                {rotuloPorte(p)}
+              </Button>
+            ))}
+          </Group>
+        </Stack>
+      )}
 
       <TextInput
         label="Preço de venda"

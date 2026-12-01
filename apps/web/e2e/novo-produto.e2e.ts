@@ -79,9 +79,8 @@ for (const tema of ['dark', 'light'] as const) {
     await page.getByRole('button', { name: nomeCat }).click();
     await continuar(page);
 
-    await expect(page.getByRole('heading', { name: 'Nome e porte' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Nome', exact: true })).toBeVisible();
     await page.getByLabel('Nome do modelo').fill(nome);
-    await page.getByRole('button', { name: 'Slim' }).click();
     await conferirPasso(page, 'modelo');
     await continuar(page);
 
@@ -190,12 +189,11 @@ test('(d) Voltar do sistema: recua cada passo, e só do primeiro passo sai do as
   await page.getByRole('button', { name: nomeCat }).click();
   await continuar(page);
   await page.getByLabel('Nome do modelo').fill(`Volta ${sufixo}`);
-  await page.getByRole('button', { name: 'Slim' }).click();
   await continuar(page);
   await expect(page.getByRole('heading', { name: 'Quais tamanhos?' })).toBeVisible();
 
   await page.goBack();
-  await expect(page.getByRole('heading', { name: 'Nome e porte' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nome', exact: true })).toBeVisible();
   await expect(page.getByLabel('Nome do modelo')).toHaveValue(`Volta ${sufixo}`);
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'Que tipo de peça é?' })).toBeVisible();
@@ -217,7 +215,7 @@ test('(d) Voltar do sistema: recua cada passo, e só do primeiro passo sai do as
   await page.getByRole('button', { name: 'Novo produto' }).first().click();
   await page.getByRole('button', { name: nomeCat }).click();
   await continuar(page);
-  await expect(page.getByRole('heading', { name: 'Nome e porte' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nome', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Voltar para Produtos' }).click();
   await expect(page.getByRole('heading', { name: 'Que tipo de peça é?' })).toBeVisible();
   await page.getByRole('button', { name: 'Voltar para Produtos' }).click();
