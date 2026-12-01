@@ -19,6 +19,8 @@ RUN npm run build -w @ailow/shared && npm run build -w @ailow/api
 # ---- runtime: só dependências de produção, usuário não-root ----
 FROM node:22.23.4-alpine3.24 AS runtime
 ENV NODE_ENV=production
+# Pacotes do sistema com as correções publicadas depois da imagem base (ex.: libcrypto3, CVE-2026-124709).
+RUN apk upgrade --no-cache
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
