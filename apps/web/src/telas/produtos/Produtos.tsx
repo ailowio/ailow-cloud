@@ -242,6 +242,7 @@ function ListaProdutos(props: {
 
   // O pop-up fica sempre na mesma posição da árvore: trocar a lista por "Nada encontrado" não o desmonta.
   let conteudo: ReactNode;
+  let rodape: ReactNode = null;
   if (produtos.length === 0) {
     if (props.busca !== '') {
       conteudo = <EstadoVazio titulo="Nada encontrado" texto="Tente outro pedaço do nome, o código da peça ou o preço (ex.: 89,90)." />;
@@ -273,14 +274,19 @@ function ListaProdutos(props: {
         {props.busca === '' && (
           <CarregarMais proximo={mais.proximo} carregando={mais.carregando} quantos={todos.length} aoTocar={mais.carregarMais} />
         )}
-        {props.visao !== 'catalogo' && <Paginacao pagina={pag.pagina} totalPaginas={pag.totalPaginas} aoMudar={pag.irPara} />}
       </Stack>
     );
+    // A paginação sticky fica FORA do Stack dos cartões, irmã dele no Stack da Lista: o sticky só desce/sobe dentro do pai,
+    // e com o pai começando abaixo da grade de ações (2 fileiras, PR08) + busca + filtros ele não alcançava o fim do <main>.
+    if (props.visao !== 'catalogo') {
+      rodape = <Paginacao pagina={pag.pagina} totalPaginas={pag.totalPaginas} aoMudar={pag.irPara} />;
+    }
   }
 
   return (
     <>
       {conteudo}
+      {rodape}
       {detalhe}
     </>
   );
