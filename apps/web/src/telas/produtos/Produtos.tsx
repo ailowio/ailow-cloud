@@ -50,6 +50,10 @@ export function Produtos(props: { api: Api; perfil: Perfil; aoVoltar: () => void
   const sair = useSairDoAssistente('/produtos');
   const [busca, setBusca] = useState('');
   const dono = props.perfil === 'dono';
+  const [visao] = useVisaoProdutos();
+  // PR09: com uma categoria do Catálogo aberta, a seta recua um nível (como o Voltar do sistema) em vez de sair.
+  const estado = useLocation().state as { catalogoCategoria?: string } | null;
+  const nivelCatalogo = visao === 'catalogo' && vista === 'lista' && estado?.catalogoCategoria !== undefined;
 
   if (vista === null || (vista !== 'lista' && !dono)) return <Navigate to="/produtos" replace />;
 
@@ -79,7 +83,10 @@ export function Produtos(props: { api: Api; perfil: Perfil; aoVoltar: () => void
   }
 
   return (
-    <Moldura titulo="Produtos" voltar={{ rotulo: 'Início', aoVoltar: props.aoVoltar }}>
+    <Moldura
+      titulo="Produtos"
+      voltar={nivelCatalogo ? { rotulo: 'Categorias', aoVoltar: () => navigate(-1) } : { rotulo: 'Início', aoVoltar: props.aoVoltar }}
+    >
       <Lista
         api={props.api}
         dono={dono}
@@ -158,6 +165,7 @@ function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: (
             consulta={consultaDosFiltros(filtros)}
             filtrada={quantosFiltros(filtros) > 0}
             visao={visao}
+            categoriaFiltrada={filtros.categoria?.id ?? null}
             aoNovo={props.aoNovo}
           />
         </>
@@ -185,6 +193,7 @@ function ListaProdutos(props: {
   consulta: ConsultaProdutos;
   filtrada: boolean;
   visao: VisaoProdutos;
+  categoriaFiltrada: string | null;
   aoNovo: () => void;
 }) {
   // Lista inteira carregada uma vez (o servidor limita em 200); busca ampla e paginação no cliente.
@@ -254,7 +263,8 @@ function ListaProdutos(props: {
     conteudo = (
       <Stack gap="sm">
         {props.visao === 'catalogo' ? (
-          <CatalogoProdutos produtos={produtos} aoAbrir={setAbertoId} />
+          // Catálogo agrupa por categoria: recebe a lista inteira filtrada (sem paginação).
+          <CatalogoProdutos produtos={filtrados} categoriaFiltrada={props.categoriaFiltrada} aoAbrir={setAbertoId} />
         ) : (
           produtos.map((p) => <CartaoProduto key={p.id} produto={p} dono={props.dono} aoAbrir={() => setAbertoId(p.id)} />)
         )}
@@ -263,7 +273,7 @@ function ListaProdutos(props: {
         {props.busca === '' && (
           <CarregarMais proximo={mais.proximo} carregando={mais.carregando} quantos={todos.length} aoTocar={mais.carregarMais} />
         )}
-        <Paginacao pagina={pag.pagina} totalPaginas={pag.totalPaginas} aoMudar={pag.irPara} />
+        {props.visao !== 'catalogo' && <Paginacao pagina={pag.pagina} totalPaginas={pag.totalPaginas} aoMudar={pag.irPara} />}
       </Stack>
     );
   }
