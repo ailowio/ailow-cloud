@@ -9,6 +9,7 @@ const ROTULO_BOTAO: Record<AbaGerenciar, string> = {
   tamanhos: 'Configurar tamanhos',
   cores: 'Configurar cores',
   eixos: 'Configurar eixos',
+  medidas: 'Configurar medidas',
 };
 
 /**

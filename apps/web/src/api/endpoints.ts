@@ -25,6 +25,7 @@ import type {
   FornecedorNovo,
   Lancamento,
   Marca,
+  MedidasTamanho,
   Movimento,
   Pedido,
   PedidoEnviado,
@@ -147,6 +148,9 @@ export function criarApi(c: Cliente) {
     // ADR 020 / D-P2 (só Dono): custo próprio de uma variação; `null` volta a usar o custo do produto.
     editarCustoDoSku: (skuId: string, custo_centavos: number | null) =>
       p<{ id: string }>('PUT', `/skus/${skuId}/custo`, { custo_centavos }),
+    // PR16 / D-P3: tabela de medidas da empresa (lê: Dono e Vendedor; grava a tabela inteira: só Dono).
+    medidasTamanho: () => p<MedidasTamanho>('GET', '/produtos/medidas-tamanho'),
+    salvarMedidasTamanho: (m: MedidasTamanho) => p<MedidasTamanho>('PUT', '/produtos/medidas-tamanho', m),
     arquivarProduto:(id: string) => p<{ id: string }>('POST', `/produtos/${id}/arquivar`),
     // --- tamanhos e cores da grade (ADR 017, só Dono)
     opcoesGrade: () => p<OpcoesGrade>('GET', '/opcoes-grade'),

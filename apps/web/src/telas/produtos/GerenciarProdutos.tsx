@@ -5,14 +5,16 @@ import { Modal } from '../../componentes/navegacao';
 import { ListaCategorias } from '../config/Categorias';
 import { fecharModal } from '../config/comum';
 import { ListaEixosGrade } from './ConfigEixosGrade';
+import { ListaMedidas } from './ConfigMedidas';
 import { ListaOpcoesGrade } from './ConfigOpcoesGrade';
 
-export type AbaGerenciar = 'categorias' | 'tamanhos' | 'cores' | 'eixos';
+export type AbaGerenciar = 'categorias' | 'tamanhos' | 'cores' | 'eixos' | 'medidas';
 const TITULOS: Record<AbaGerenciar, string> = {
   categorias: 'Categorias',
   tamanhos: 'Tamanhos',
   cores: 'Cores',
   eixos: 'Eixos',
+  medidas: 'Medidas',
 };
 
 // PR08: o que é cada coisa, em palavras simples, no topo da aba.
@@ -37,7 +39,8 @@ export function GerenciarProdutos(props: { api: Api; abaInicial?: AbaGerenciar; 
           value={aba}
           onChange={(v) => setAba(v as AbaGerenciar)}
           data={(Object.keys(TITULOS) as AbaGerenciar[]).map((a) => ({ value: a, label: TITULOS[a] }))}
-          styles={{ label: { minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
+          // 5 abas em 296 px (PR16): fonte e folga menores para nenhum rótulo ser cortado.
+          styles={{ label: { minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, padding: '0 2px' } }}
         />
         {AJUDA[aba] && (
           <Text size="sm" c="dimmed">
@@ -49,6 +52,7 @@ export function GerenciarProdutos(props: { api: Api; abaInicial?: AbaGerenciar; 
         {aba === 'tamanhos' && <ListaOpcoesGrade key="tamanhos" api={props.api} tipo="tamanho" />}
         {aba === 'cores' && <ListaOpcoesGrade key="cores" api={props.api} tipo="cor" />}
         {aba === 'eixos' && <ListaEixosGrade key="eixos" api={props.api} />}
+        {aba === 'medidas' && <ListaMedidas key="medidas" api={props.api} />}
       </Stack>
     </Modal>
   );

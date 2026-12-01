@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button, Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { IconAdjustmentsHorizontal, IconArchive, IconPencil, IconTruckDelivery } from '@tabler/icons-react';
-import type { Produto } from '@ailow/shared';
+import { IconAdjustmentsHorizontal, IconArchive, IconPencil, IconRuler, IconTruckDelivery } from '@tabler/icons-react';
+import type { MedidaItem, Produto } from '@ailow/shared';
 import { ErroApi } from '../../api/cliente';
 import type { Api } from '../../api/endpoints';
 import { SeloEstoque, Valor } from '../../componentes';
@@ -11,6 +11,7 @@ import { Modal } from '../../componentes/navegacao';
 import { fecharModal } from '../config/comum';
 import { EditarProduto } from './EditarProduto';
 import { SeletorVariacao } from './SeletorVariacao';
+import { TabelaMedidas } from './TabelaMedidas';
 import { type Acao, SkuFolha } from './SkuFolha';
 import { linhaDoProduto } from './modelagem';
 import { mensagemProdutos } from './rotulos';
@@ -34,6 +35,19 @@ export function DetalheProduto(props: {
   // Com 2+ variações, "Chegou mercadoria" e "Ajustar" abrem o seletor de variação (PR01).
   const [escolhendo, setEscolhendo] = useState<Acao | null>(null);
   const [folha, setFolha] = useState<{ skuId: string; acao: Acao } | null>(null);
+  // PR16 / D-P3: o botão "Tabela de medidas" só existe se a empresa tiver medidas (falha ao buscar = sem botão).
+  const [medidas, setMedidas] = useState<MedidaItem[]>([]);
+  const [verMedidas, setVerMedidas] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    props.api
+      .medidasTamanho()
+      .then((m) => vivo && setMedidas(m.itens))
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [props.api]);
   const pecas = p.skus.reduce((soma, s) => soma + s.estoque, 0);
   const skuDaFolha = folha ? p.skus.find((s) => s.id === folha.skuId) : undefined;
 
@@ -91,6 +105,11 @@ export function DetalheProduto(props: {
             ]}
           />
         )}
+        {medidas.length > 0 && (
+          <Button h={48} variant="light" leftSection={<IconRuler size={22} aria-hidden />} onClick={() => setVerMedidas(true)}>
+            Tabela de medidas
+          </Button>
+        )}
         {props.dono && p.fornecedor && (
           <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
             Fornecedor: {p.fornecedor}
@@ -145,6 +164,8 @@ export function DetalheProduto(props: {
           aoFechar={() => setEscolhendo(null)}
         />
       )}
+
+      {verMedidas && <TabelaMedidas itens={medidas} aoFechar={() => setVerMedidas(false)} />}
 
       {folha && skuDaFolha && (
         <SkuFolha
