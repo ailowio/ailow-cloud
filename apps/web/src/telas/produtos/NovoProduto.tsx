@@ -32,6 +32,7 @@ import {
   lerRascunho,
   rascunhoTemConteudo,
 } from './rascunho-produto';
+import { custosParaEnvio } from './custo-variacao';
 import { extrasComCodigo } from './modelagem';
 import { mensagemProdutos } from './rotulos';
 import { bpsParaTexto, markupBpsDoPreco, markupInicialBps, percentualParaBps, precoPorMarkup } from './valores-produto';
@@ -140,6 +141,8 @@ function Assistente(props: {
   const [markupTexto, setMarkupTexto] = useState(bpsParaTexto(props.markupBps));
   const [ultimaEdicao, setUltimaEdicao] = useState<'markup' | 'preco'>('markup');
   const [fornecedor, setFornecedor] = useState('');
+  // PR15 / D-P2: custo próprio por variação (chave = chaveSku); vazio = usa o custo geral.
+  const [custosVariacao, setCustosVariacao] = useState<Record<string, number>>({});
   const [linhas, setLinhas] = useState<Record<string, LinhaEstoque>>({});
   const [criado, setCriado] = useState<{ numero: number; codigos: string[] } | null>(null);
   const [eixosCat, setEixosCat] = useState<{ slug: string; nome: string; valores: string[]; codigos: Record<string, string> }[]>([]);
@@ -244,7 +247,7 @@ function Assistente(props: {
     valores: escolhasExtras[e.slug] ?? [],
   }));
   const grade = combinacoesComExtras(tamanhos, cores, eixosParaGrade);
-  const { skus, pendentes } = skusDoFormulario(tamanhos, cores, linhas, eixosParaGrade);
+  const { skus, pendentes } = skusDoFormulario(tamanhos, cores, linhas, eixosParaGrade, custosParaEnvio(custosVariacao, custo, grade));
 
   // Rascunho (PR12): tudo o que o Dono já digitou, gravado ~400 ms depois da última mudança. Nada de token/PIN.
   const dadosRascunho: DadosRascunho = {
@@ -266,6 +269,7 @@ function Assistente(props: {
     ultimaEdicao,
     fornecedor,
     linhas,
+    custosVariacao,
   };
   const gravavel = props.usuarioId !== null && oferta === null && criado === null && rascunhoTemConteudo(dadosRascunho);
   const dadosJson = JSON.stringify(dadosRascunho);
@@ -309,6 +313,7 @@ function Assistente(props: {
     setUltimaEdicao(d.ultimaEdicao);
     setFornecedor(d.fornecedor);
     setLinhas(d.linhas);
+    setCustosVariacao(d.custosVariacao ?? {});
     setOferta(null);
     // Refaz uma entrada de histórico por passo até o salvo: o Voltar continua recuando um passo por vez.
     const alvo = d.passos.indexOf(d.passo);
@@ -644,7 +649,20 @@ function Assistente(props: {
       {passoAtual === 'grade' && <PassoGrade grade={grade} tamanhos={tamanhos} cores={cores} />}
 
       {passoAtual === 'custo' && (
-        <PassoCusto custo={custo} aoMudarCusto={setCusto} fornecedor={fornecedor} aoMudarFornecedor={setFornecedor} />
+        <PassoCusto
+          custo={custo}
+          aoMudarCusto={setCusto}
+          fornecedor={fornecedor}
+          aoMudarFornecedor={setFornecedor}
+          variacoes={grade}
+          custosVariacao={custosVariacao}
+          aoMudarCustoVariacao={(chave, centavos) =>
+            setCustosVariacao((atual) => {
+              const { [chave]: _, ...resto } = atual;
+              return centavos === null ? resto : { ...resto, [chave]: centavos };
+            })
+          }
+        />
       )}
 
       {passoAtual === 'preco' && (

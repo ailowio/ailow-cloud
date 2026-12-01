@@ -144,7 +144,10 @@ export function criarApi(c: Cliente) {
     criarProduto: (n: ProdutoNovo) =>
       p<{ id: string; numero: number; skus: { id: string; codigo: string }[] }>('POST', '/produtos', n),
     editarProduto: (id: string, e: ProdutoEditar) => p<{ id: string }>('PUT', `/produtos/${id}`, e),
-    arquivarProduto: (id: string) => p<{ id: string }>('POST', `/produtos/${id}/arquivar`),
+    // ADR 020 / D-P2 (só Dono): custo próprio de uma variação; `null` volta a usar o custo do produto.
+    editarCustoDoSku: (skuId: string, custo_centavos: number | null) =>
+      p<{ id: string }>('PUT', `/skus/${skuId}/custo`, { custo_centavos }),
+    arquivarProduto:(id: string) => p<{ id: string }>('POST', `/produtos/${id}/arquivar`),
     // --- tamanhos e cores da grade (ADR 017, só Dono)
     opcoesGrade: () => p<OpcoesGrade>('GET', '/opcoes-grade'),
     criarOpcaoGrade: (o: OpcaoGradeCorpo) => p<{ id: string }>('POST', '/opcoes-grade', o),

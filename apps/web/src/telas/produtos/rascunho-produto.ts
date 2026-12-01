@@ -39,6 +39,8 @@ export interface DadosRascunho {
   ultimaEdicao: 'markup' | 'preco';
   fornecedor: string;
   linhas: Record<string, LinhaRascunho>;
+  /** PR15: custo próprio por variação (chave = chaveSku, centavos). Ausente em rascunhos antigos. */
+  custosVariacao?: Record<string, number>;
 }
 
 export interface RascunhoLido {
@@ -67,6 +69,10 @@ function dadosValidos(x: unknown): x is DadosRascunho {
   if (!ehNumeroOuNulo(x.custo) || !ehNumeroOuNulo(x.preco)) return false;
   if (!ehTexto(x.markupTexto) || !ehTexto(x.fornecedor)) return false;
   if (x.ultimaEdicao !== 'markup' && x.ultimaEdicao !== 'preco') return false;
+  if (x.custosVariacao !== undefined) {
+    if (!ehRegistro(x.custosVariacao)) return false;
+    if (!Object.values(x.custosVariacao).every((v) => typeof v === 'number' && Number.isInteger(v) && v >= 0)) return false;
+  }
   if (!ehRegistro(x.linhas)) return false;
   return Object.values(x.linhas).every((l) => ehRegistro(l) && ehTexto(l.inicial) && ehTexto(l.minimo));
 }

@@ -7,7 +7,10 @@ import type { Api } from '../../api/endpoints';
 import { SeloEstoque } from '../../componentes';
 import { fecharModal, useAcao } from '../config/comum';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
+import { formatarReais } from '../../lib/dinheiro';
+import { CampoDinheiro } from './CampoDinheiro';
 import { inteiroOuNulo } from './grade';
+import { mascaraCentavos } from './valores-produto';
 import { QrSku } from './QrSku';
 import { dataHoraCurta, mensagemProdutos, rotuloMovimento, sinalDaQuantidade } from './rotulos';
 
@@ -20,6 +23,9 @@ export interface SkuAberto {
   cor: string;
   estoque: number;
   estoque_minimo?: number;
+  /** PR15, só Dono: custo geral do produto e custo próprio desta variação (null = herda). */
+  custo_geral_centavos?: number;
+  custo_centavos?: number | null;
 }
 
 export type Acao = 'chegou' | 'mais' | 'tirar';
@@ -93,6 +99,10 @@ export function SkuFolha(props: {
         </Group>
         {props.dono && sku.estoque_minimo !== undefined && <Text size="sm" c="dimmed">Mínimo definido: {sku.estoque_minimo}</Text>}
 
+        {props.dono && sku.custo_geral_centavos !== undefined && (
+          <CustoDaVariacao api={props.api} skuId={sku.id} geral={sku.custo_geral_centavos} proprio={sku.custo_centavos ?? null} aoMudar={props.aoMudar} />
+        )}
+
         {props.dono && (
           <>
             <AjusteForm
@@ -115,6 +125,42 @@ export function SkuFolha(props: {
         </Button>
       </Stack>
     </Modal>
+  );
+}
+
+/** PR15 / D-P2: custo próprio de UMA variação (RN-01: centavos). "Voltar ao custo geral" manda null. Só o Dono vê. */
+function CustoDaVariacao(props: { api: Api; skuId: string; geral: number; proprio: number | null; aoMudar: () => void }) {
+  const [salvo, setSalvo] = useState<number | null>(props.proprio);
+  const [valor, setValor] = useState<number | null>(props.proprio);
+  const { pendente, rodar } = useAcao(mensagemProdutos);
+  const mudou = valor !== salvo;
+
+  async function gravar(novo: number | null) {
+    const ok = await rodar(() => props.api.editarCustoDoSku(props.skuId, novo), novo === null ? 'Voltou ao custo geral' : 'Custo da variação salvo');
+    if (!ok) return;
+    setSalvo(novo);
+    setValor(novo);
+    props.aoMudar();
+  }
+
+  return (
+    <Stack gap="sm" className="ailow-cartao" p="md" data-custo-variacao>
+      <Text fw={650} fz="lg">
+        Custo desta variação
+      </Text>
+      <Text size="sm" c="dimmed">
+        {salvo === null ? `Usa o custo geral: ${formatarReais(props.geral)}.` : `Custo próprio: ${formatarReais(salvo)} (o geral é ${formatarReais(props.geral)}).`}
+      </Text>
+      <CampoDinheiro label="Custo desta variação" opcional placeholder={mascaraCentavos(props.geral)} valor={valor} aoMudar={setValor} />
+      <Group grow gap="xs" wrap="nowrap">
+        <Button h={48} variant="default" disabled={salvo === null || pendente} onClick={() => void gravar(null)}>
+          Voltar ao custo geral
+        </Button>
+        <Button h={48} loading={pendente} disabled={!mudou || valor === null} onClick={() => void gravar(valor)}>
+          Salvar custo
+        </Button>
+      </Group>
+    </Stack>
   );
 }
 

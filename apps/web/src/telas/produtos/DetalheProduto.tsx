@@ -106,6 +106,11 @@ export function DetalheProduto(props: {
                   <Text size="xs" c="dimmed" ff="monospace">
                     {s.codigo}
                   </Text>
+                  {props.dono && s.custo_efetivo_centavos !== undefined && s.custo_efetivo_centavos !== p.custo_centavos && (
+                    <Text size="xs" c="dimmed" data-custo-variacao-linha>
+                      custo <Valor centavos={s.custo_efetivo_centavos} />
+                    </Text>
+                  )}
                 </Stack>
                 <SeloEstoque atual={s.estoque} minimo={s.estoque_minimo ?? 0} />
               </Group>
@@ -149,6 +154,9 @@ export function DetalheProduto(props: {
             cor: skuDaFolha.cor,
             estoque: skuDaFolha.estoque,
             estoque_minimo: skuDaFolha.estoque_minimo,
+            ...(props.dono && p.custo_centavos !== undefined
+              ? { custo_geral_centavos: p.custo_centavos, custo_centavos: skuDaFolha.custo_centavos ?? null }
+              : {}),
           }}
           aoFechar={() => setFolha(null)}
           aoMudar={props.aoMudar}

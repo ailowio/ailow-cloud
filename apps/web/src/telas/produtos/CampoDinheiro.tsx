@@ -12,16 +12,19 @@ export function CampoDinheiro(props: {
   erro?: string;
   descricao?: string;
   autoFoco?: boolean;
+  /** Campo que pode ficar vazio (ex.: custo por variação = usa o geral). */
+  opcional?: boolean;
+  placeholder?: string;
 }) {
   return (
     <TextInput
       label={props.label}
-      required
+      required={!props.opcional}
       size="xl"
       inputMode="numeric"
       autoComplete="off"
       autoFocus={props.autoFoco}
-      placeholder="0,00"
+      placeholder={props.placeholder ?? '0,00'}
       leftSection={<Text fw={700}>R$</Text>}
       leftSectionWidth={48}
       value={mascaraCentavos(props.valor)}

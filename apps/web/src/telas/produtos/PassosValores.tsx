@@ -1,8 +1,11 @@
-import { ActionIcon, Alert, Stack, Text, TextInput } from '@mantine/core';
-import { IconAlertTriangle, IconMinus, IconPlus } from '@tabler/icons-react';
+import { useState } from 'react';
+import { ActionIcon, Alert, Button, Select, Stack, Text, TextInput } from '@mantine/core';
+import { IconAlertTriangle, IconChevronDown, IconChevronUp, IconMinus, IconPlus } from '@tabler/icons-react';
 import { formatarReais } from '../../lib/dinheiro';
 import { CampoDinheiro } from './CampoDinheiro';
-import { ajustarMarkupBps, bpsParaTexto, markupBpsDoPreco, percentualParaBps, precoPorMarkup } from './valores-produto';
+import { type FiltroVariacoes, filtrarVariacoes, opcoesDeFiltro, quantasComCustoProprio, rotuloVariacao } from './custo-variacao';
+import type { Combinacao } from './grade';
+import { ajustarMarkupBps, bpsParaTexto, markupBpsDoPreco, mascaraCentavos, percentualParaBps, precoPorMarkup } from './valores-produto';
 
 /** Passo "Quanto custou?": custo em destaque e o fornecedor (opcional), só o que é do custo. */
 export function PassoCusto(props: {
@@ -10,10 +13,20 @@ export function PassoCusto(props: {
   aoMudarCusto: (c: number | null) => void;
   fornecedor: string;
   aoMudarFornecedor: (f: string) => void;
+  /** PR15 / D-P2: variações da grade e o custo próprio de cada uma (chave = chaveSku). */
+  variacoes: Combinacao[];
+  custosVariacao: Record<string, number>;
+  aoMudarCustoVariacao: (chave: string, centavos: number | null) => void;
 }) {
   return (
     <Stack gap="lg" data-passo="custo">
       <CampoDinheiro label="Custo de cada peça" valor={props.custo} aoMudar={props.aoMudarCusto} descricao="Quanto você pagou em cada peça. Só o Dono vê." />
+      <CustosPorVariacao
+        geral={props.custo}
+        variacoes={props.variacoes}
+        custos={props.custosVariacao}
+        aoMudar={props.aoMudarCustoVariacao}
+      />
       <TextInput
         label="Fornecedor (opcional)"
         size="lg"
@@ -23,6 +36,93 @@ export function PassoCusto(props: {
         value={props.fornecedor}
         onChange={(e) => props.aoMudarFornecedor(e.currentTarget.value)}
       />
+    </Stack>
+  );
+}
+
+const POR_PAGINA = 20; // com 128 variações, só 20 campos por vez: a tela não trava
+
+/**
+ * "Custos diferentes por variação": abre a lista; cada variação com campo vazio usa o custo geral. Filtro por
+ * tamanho e por cor + paginação curta mantêm a lista utilizável com 128 variações.
+ */
+function CustosPorVariacao(props: {
+  geral: number | null;
+  variacoes: Combinacao[];
+  custos: Record<string, number>;
+  aoMudar: (chave: string, centavos: number | null) => void;
+}) {
+  const [aberto, setAberto] = useState(false);
+  const [filtro, setFiltro] = useState<FiltroVariacoes>({ tamanho: null, cor: null });
+  const [mostrar, setMostrar] = useState(POR_PAGINA);
+  const proprias = quantasComCustoProprio(props.custos, props.geral, props.variacoes);
+  const opcoes = opcoesDeFiltro(props.variacoes);
+  const filtradas = filtrarVariacoes(props.variacoes, filtro);
+  const visiveis = filtradas.slice(0, mostrar);
+
+  function filtrar(novo: FiltroVariacoes) {
+    setFiltro(novo);
+    setMostrar(POR_PAGINA);
+  }
+
+  return (
+    <Stack gap="sm" data-custos-variacao>
+      <Button
+        h={48}
+        variant={aberto ? 'filled' : 'default'}
+        aria-expanded={aberto}
+        onClick={() => setAberto(!aberto)}
+        rightSection={aberto ? <IconChevronUp size={18} aria-hidden /> : <IconChevronDown size={18} aria-hidden />}
+      >
+        Custos diferentes por variação{proprias > 0 ? ` (${proprias})` : ''}
+      </Button>
+      {aberto && (
+        <Stack gap="sm">
+          <Text size="sm" c="dimmed">
+            Deixe em branco para usar o custo geral. Preço e markup continuam calculados sobre o custo geral.
+          </Text>
+          {(opcoes.tamanhos.length > 1 || opcoes.cores.length > 1) && (
+            <Stack gap="xs">
+              <Select
+                label="Filtrar por tamanho"
+                placeholder="Todos os tamanhos"
+                autoComplete="off"
+                clearable
+                data={opcoes.tamanhos}
+                value={filtro.tamanho}
+                onChange={(v) => filtrar({ ...filtro, tamanho: v })}
+              />
+              <Select
+                label="Filtrar por cor"
+                placeholder="Todas as cores"
+                autoComplete="off"
+                clearable
+                data={opcoes.cores}
+                value={filtro.cor}
+                onChange={(v) => filtrar({ ...filtro, cor: v })}
+              />
+            </Stack>
+          )}
+          <Text size="sm" c="dimmed" role="status">
+            {filtradas.length} {filtradas.length === 1 ? 'variação' : 'variações'}
+          </Text>
+          {visiveis.map((c) => (
+            <CampoDinheiro
+              key={c.chave}
+              opcional
+              label={`Custo ${rotuloVariacao(c)}`}
+              placeholder={props.geral === null ? 'usa o geral' : `usa o geral (${mascaraCentavos(props.geral)})`}
+              valor={props.custos[c.chave] ?? null}
+              aoMudar={(v) => props.aoMudar(c.chave, v)}
+            />
+          ))}
+          {filtradas.length > mostrar && (
+            <Button h={48} variant="default" onClick={() => setMostrar(mostrar + POR_PAGINA)}>
+              Mostrar mais ({filtradas.length - mostrar})
+            </Button>
+          )}
+        </Stack>
+      )}
     </Stack>
   );
 }
