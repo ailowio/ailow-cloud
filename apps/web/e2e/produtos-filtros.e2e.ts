@@ -75,8 +75,8 @@ async function aplicarFiltros(page: Page, escolha: { categoria?: string; cor?: s
   await page.getByRole('button', { name: /^Filtros/ }).click();
   const dialogo = page.getByRole('dialog', { name: 'Filtros' });
   await expect(dialogo.locator('[data-filtros-produtos]')).toBeVisible();
-  if (escolha.categoria) await dialogo.getByLabel('Categoria').selectOption({ label: escolha.categoria });
-  if (escolha.cor) await dialogo.getByLabel('Cor').selectOption({ label: escolha.cor });
+  if (escolha.categoria) await dialogo.getByRole('radiogroup', { name: 'Categoria' }).getByRole('radio', { name: escolha.categoria, exact: true }).click();
+  if (escolha.cor) await dialogo.getByRole('radiogroup', { name: 'Cor' }).getByRole('radio', { name: escolha.cor, exact: true }).click();
   const pedido = page.waitForRequest((r) => r.method() === 'GET' && /\/produtos\?/.test(r.url()) && r.url().includes(naUrl));
   await dialogo.getByRole('button', { name: 'Aplicar' }).click();
   await expect(dialogo).toBeHidden();
