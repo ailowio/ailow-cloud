@@ -2,6 +2,17 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/). A primeira versão publicada foi a `v1.0.0` (S14).
 
+## [Não publicado]
+
+### Vendas — Nova venda (nota de voz 01/12, Onda A)
+Sem migração nem OpenAPI novo.
+- Teclado do PIN no padrão do Ailow Pulse: teclas de 64 px com espaço de 10 px, dígito maior, linha de aviso reservada e teclado físico (dígitos e Backspace).
+- Card da peça sem o SKU: mostra **Tamanho: M** e **Cor: Preto** (e os demais eixos) com rótulo; o código continua na busca e no leitor de tela.
+- Ações da Nova venda numa linha só (Escanear · Novo produto · Gerenciar · Finalizar) e alternância **Lista | Catálogo** acima da busca; o catálogo abre embutido na página.
+- Sem estoque suficiente: aviso em toast vermelho de 5 s no topo (antes ficava no fim da lista, fora da vista).
+- Carrinho mostra **Tamanho: M · Cor: Vermelho** em cada item, inclusive no carrinho do "Refazer venda".
+- Seed Marcant (`seed-marcant-via-api.mjs --com-produtos`): nomes sem o sufixo "(est.)", que aparecia na venda e no WhatsApp; rodar de novo não duplica quem já tem o nome antigo. Os 6 produtos já semeados em produção mantêm o nome até serem renomeados (dado de produção: decisão do Pedro).
+
 ## [1.9.0] - 2026-11-24
 
 Financeiro visível nos assistentes (nota de voz 23/11, Onda 5 / F01+F02). Sem migração nem OpenAPI novo.
