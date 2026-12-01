@@ -23,6 +23,7 @@ const CATEGORIAS: { nome: string; atributos: string[] }[] = [
 ];
 
 const TACAS = ['A', 'B', 'C', 'D'] as const;
+const MODELAGENS = ['Slim', 'Plus'] as const;
 
 function args(): { empresaId: string; dryRun: boolean } {
   const empresaId = process.argv.find((a) => a.startsWith('--empresa-id='))?.slice('--empresa-id='.length)
@@ -57,7 +58,7 @@ async function main() {
     console.error('DATABASE_URL obrigatório');
     process.exit(1);
   }
-  console.log(JSON.stringify({ empresaId, dryRun, categorias: CATEGORIAS.map((c) => c.nome), eixos: ['tamanho', 'cor', 'taca'] }, null, 2));
+  console.log(JSON.stringify({ empresaId, dryRun, categorias: CATEGORIAS.map((c) => c.nome), eixos: ['tamanho', 'cor', 'taca', 'modelagem'] }, null, 2));
   if (dryRun) {
     console.log('dry-run: nada gravado');
     return;
@@ -69,7 +70,8 @@ async function main() {
       const agora = new Date();
       await c.query(
         `INSERT INTO eixos_grade (empresa_id, nome, slug, tipo_valor, sistema, criado_em)
-         VALUES ($1,'Tamanho','tamanho','tamanho',true,$2), ($1,'Cor','cor','cor',true,$2), ($1,'Taça','taca','texto',false,$2)
+         VALUES ($1,'Tamanho','tamanho','tamanho',true,$2), ($1,'Cor','cor','cor',true,$2), ($1,'Taça','taca','texto',false,$2),
+                ($1,'Modelagem','modelagem','texto',false,$2)
          ON CONFLICT (empresa_id, slug) DO NOTHING`,
         [empresaId, agora],
       );
@@ -77,6 +79,7 @@ async function main() {
       const idTam = eixos.rows.find((e) => e.slug === 'tamanho')!.id;
       const idCor = eixos.rows.find((e) => e.slug === 'cor')!.id;
       const idTaca = eixos.rows.find((e) => e.slug === 'taca')!.id;
+      const idModelagem = eixos.rows.find((e) => e.slug === 'modelagem')!.id;
 
       await c.query(
         `INSERT INTO valores_eixo (empresa_id, eixo_id, nome, criado_em)
@@ -92,6 +95,12 @@ async function main() {
         `INSERT INTO valores_eixo (empresa_id, eixo_id, nome, criado_em)
          SELECT $1, $2, nome, $4 FROM unnest($3::text[]) AS t(nome) ON CONFLICT DO NOTHING`,
         [empresaId, idTaca, [...TACAS], agora],
+      );
+      // ADR 020 (D-P1): Modelagem na biblioteca, NÃO ligada às categorias (o Dono liga onde fizer sentido).
+      await c.query(
+        `INSERT INTO valores_eixo (empresa_id, eixo_id, nome, criado_em)
+         SELECT $1, $2, nome, $4 FROM unnest($3::text[]) AS t(nome) ON CONFLICT DO NOTHING`,
+        [empresaId, idModelagem, [...MODELAGENS], agora],
       );
 
       for (const cat of CATEGORIAS) {

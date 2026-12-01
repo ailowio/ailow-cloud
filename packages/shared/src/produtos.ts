@@ -56,7 +56,11 @@ export const skuExtraEixoSchema = z.strictObject({
 });
 export type SkuExtraEixo = z.infer<typeof skuExtraEixoSchema>;
 
+// ADR 020 (D-P2): custo próprio da variação, em centavos inteiros (RN-01). Ausente/null = usa o custo do produto.
+export const custoSkuSchema = z.number().int({ error: 'custo em centavos inteiros' }).min(0).max(VALOR_MAXIMO_CENTAVOS);
+
 export const skuNovoSchema = z.object({
+  custo_centavos: custoSkuSchema.nullish(),
   tamanho: tamanhoSchema,
   cor: corSchema,
   estoque_inicial: estoqueSchema,
@@ -82,7 +86,8 @@ export const produtoNovoSchema = z
   .object({
     nome: z.string().trim().min(1, { error: 'informe o nome' }).max(80),
     categoria_id: z.uuid(),
-    porte: porteSchema,
+    // ADR 020 (D-P1): a modelagem agora é eixo de grade; o porte do produto é legado e opcional.
+    porte: porteSchema.nullish(),
     // Quais atributos da categoria este produto tem (liga/desliga); a API confere contra a categoria.
     atributos: z
       .array(atributoSchema)
@@ -108,13 +113,18 @@ export type ProdutoNovo = z.infer<typeof produtoNovoSchema>;
 export const produtoEditarSchema = z.object({
   nome: produtoNovoSchema.shape.nome,
   categoria_id: z.uuid(),
-  porte: porteSchema,
+  // Ausente = mantém o porte atual; null = limpa; 'slim' | 'plus' = troca.
+  porte: porteSchema.nullish(),
   atributos: produtoNovoSchema.shape.atributos,
   fornecedor: produtoNovoSchema.shape.fornecedor,
   custo_centavos: produtoNovoSchema.shape.custo_centavos,
   preco_centavos: produtoNovoSchema.shape.preco_centavos,
 });
 export type ProdutoEditar = z.infer<typeof produtoEditarSchema>;
+
+// ADR 020 (D-P2): edita só o custo de uma variação; null volta a usar o custo do produto. Só o Dono.
+export const skuCustoEditarSchema = z.object({ custo_centavos: custoSkuSchema.nullable() });
+export type SkuCustoEditar = z.infer<typeof skuCustoEditarSchema>;
 
 // ------------------------------------------------------------------ entrada / ajuste de estoque (RF-PRO-04)
 export const ajusteEstoqueSchema = z
@@ -186,6 +196,10 @@ export const skuSchema = z.object({
   estoque: z.number().int().min(0),
   // Ausente para o Vendedor (RF-PRO-07 pede só produto, preço e estoque).
   estoque_minimo: z.number().int().min(0).optional(),
+  // ADR 020 / RF-PRO-07: só na resposta do Dono. `custo_centavos` = próprio (null = herda do produto);
+  // `custo_efetivo_centavos` = COALESCE(próprio, custo do produto).
+  custo_centavos: z.number().int().nullable().optional(),
+  custo_efetivo_centavos: z.number().int().optional(),
   // Ordem = eixos da categoria; sempre inclui tamanho e cor quando presentes.
   eixos: z.array(skuEixoValorSchema).optional(),
 });
@@ -197,7 +211,8 @@ export const produtoSchema = z.object({
   nome: z.string(),
   categoria_id: z.uuid(),
   categoria_nome: z.string(),
-  porte: porteSchema,
+  // Nulo em produto criado depois da ADR 020 (a modelagem é eixo de grade).
+  porte: porteSchema.nullable(),
   atributos: z.array(z.string()),
   preco_centavos: z.number().int(),
   ativo: z.boolean(),
