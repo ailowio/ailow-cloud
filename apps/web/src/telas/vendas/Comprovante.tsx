@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Button, Stack, Text, TextInput } from '@mantine/core';
 import { Modal } from '../../componentes/navegacao';
-import { IconBan, IconBrandWhatsapp, IconPlus, IconPrinter } from '@tabler/icons-react';
+import { IconBan, IconBrandWhatsapp, IconPlus } from '@tabler/icons-react';
+import { BotaoImprimir } from './BotaoImprimir';
 import type { Venda } from '@ailow/shared';
 import { linkComprovanteWhatsApp } from '@ailow/shared/puro';
 import { textoDaVenda } from './comprovante-texto';
 import type { Api } from '../../api/endpoints';
 import { Valor } from '../../componentes';
-import { formatarData } from '../../lib/datas';
+import { formatarData, hojeEmSaoPaulo } from '../../lib/datas';
 import { fecharModal, useAcao } from '../config/comum';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
 import { textoEntraNoFinanceiroHoje } from './financeiro-hoje';
@@ -27,7 +28,8 @@ function Folha(props: { api: Api; venda: Venda; aoMudar: () => void; aoNova: () 
   const [motivo, setMotivo] = useState('');
   const v = props.venda;
   const texto = textoDaVenda(v);
-  const dia = v.criado_em.slice(0, 10);
+  // Dia no fuso de São Paulo (criado_em é UTC: slice daria o dia seguinte depois das 21h).
+  const dia = hojeEmSaoPaulo(new Date(v.criado_em));
   const linhaFinanceiro =
     v.status === 'finalizada' ? textoEntraNoFinanceiroHoje(v.pagamentos) : null;
 
@@ -90,9 +92,7 @@ function Folha(props: { api: Api; venda: Venda; aoMudar: () => void; aoNova: () 
             Enviar no WhatsApp
           </Button>
         )}
-        <Button h={48} variant="default" leftSection={<IconPrinter aria-hidden />} onClick={() => window.print()}>
-          Imprimir
-        </Button>
+        <BotaoImprimir api={props.api} venda={v} />
         {v.status === 'finalizada' && (
           <Button h={48} variant="default" color="red" leftSection={<IconBan aria-hidden />} onClick={() => setAberto(true)}>
             Cancelar venda

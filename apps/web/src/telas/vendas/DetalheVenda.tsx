@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Badge, Box, Button, Group, Stack, Text, TextInput } from '@mantine/core';
-import { IconBan, IconBrandWhatsapp, IconPrinter, IconRefresh } from '@tabler/icons-react';
+import { IconBan, IconBrandWhatsapp, IconRefresh } from '@tabler/icons-react';
+import { BotaoImprimir } from './BotaoImprimir';
 import type { Venda } from '@ailow/shared';
 import { linkComprovanteWhatsApp } from '@ailow/shared/puro';
 import { textoDaVenda } from './comprovante-texto';
@@ -156,9 +157,7 @@ function Folha(props: { api: Api; venda: Venda; aoCancelada: () => void; aoRefaz
             Enviar no WhatsApp
           </Button>
         )}
-        <Button h={48} variant="default" leftSection={<IconPrinter aria-hidden />} onClick={() => window.print()}>
-          Imprimir
-        </Button>
+        <BotaoImprimir api={props.api} venda={v} />
       </Stack>
 
       {v.status === 'finalizada' && (
