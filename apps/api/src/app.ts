@@ -35,6 +35,7 @@ import { registrarRotasFinanceiro } from './financeiro/rotas.js';
 import { registrarRotasProdutos } from './produtos/rotas.js';
 import { registrarRotasOpcoesGrade } from './produtos/opcoes-grade.js';
 import { registrarRotasEixosGrade } from './produtos/eixos-grade.js';
+import { registrarRotasMedidasTamanho } from './produtos/medidas-tamanho.js';
 import { registrarRotasPreferencias } from './preferencias/rotas.js';
 import { registrarRotasVendas } from './vendas/rotas.js';
 
@@ -248,6 +249,7 @@ export async function buildApp({
   await registrarRotasProdutos(app, deps, guardas);
   await registrarRotasOpcoesGrade(app, deps, guardas);
   await registrarRotasEixosGrade(app, deps, guardas);
+  await registrarRotasMedidasTamanho(app, deps, guardas);
   await registrarRotasClientes(app, deps, guardas);
   await registrarRotasVendas(app, deps, guardas);
   await registrarRotasCompras(app, deps, guardas);

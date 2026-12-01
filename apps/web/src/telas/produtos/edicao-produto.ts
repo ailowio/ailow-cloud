@@ -10,7 +10,7 @@ export const NOME_MAXIMO = 80;
 export interface FormularioProduto {
   nome: string;
   categoria_id: string;
-  porte: Porte;
+  porte: Porte | null;
   atributos: string[];
   fornecedor: string;
   custoTexto: string;

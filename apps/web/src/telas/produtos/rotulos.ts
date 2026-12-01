@@ -5,7 +5,7 @@ import type { ErroApi } from '../../api/cliente';
 // Textos de Produtos para quem não é da tecnologia: dizem o que aconteceu e o que fazer, sem código de erro.
 
 const PORTES: Record<Porte, string> = { slim: 'Slim', plus: 'Plus' };
-export const rotuloPorte = (p: Porte): string => PORTES[p];
+export const rotuloPorte = (p: Porte | null): string => (p === null ? 'Sem modelagem' : PORTES[p]);
 // Ordem do seletor = ordem do contrato (o Record exige todos os portes).
 export const PORTES_DISPONIVEIS = Object.keys(PORTES) as Porte[];
 
