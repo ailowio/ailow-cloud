@@ -1,7 +1,12 @@
-import { PRECO_MAXIMO_CENTAVOS, precoSugeridoCentavos } from '@ailow/shared/puro';
+import { MARKUP_PADRAO_BPS, PRECO_MAXIMO_CENTAVOS, precoSugeridoCentavos } from '@ailow/shared/puro';
 
 // S10: contas do passo "Custo e preço" do assistente de novo produto. Dinheiro em centavos inteiros (RN-01) e
 // markup em pontos-base (1% = 100), sem ponto flutuante. A regra do preço sugerido é a da API (RN-05).
+
+/** Markup com que o assistente abre: o da empresa; se ela não configurou (0), o padrão de 100% (PR11). */
+export function markupInicialBps(markupDaEmpresaBps: number): number {
+  return markupDaEmpresaBps > 0 ? markupDaEmpresaBps : MARKUP_PADRAO_BPS;
+}
 
 /** Markup máximo aceito na tela: 100.000% (evita estouro; o preço ainda é limitado pelo teto de R$ 20 milhões). */
 export const MARKUP_MAXIMO_BPS = 10_000_000;

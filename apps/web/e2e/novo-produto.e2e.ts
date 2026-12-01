@@ -150,7 +150,10 @@ for (const tema of ['dark', 'light'] as const) {
     await continuar(page);
 
     // Estoque e salvar.
-    await expect(page.getByRole('heading', { name: 'Quantas peças?' })).toBeVisible();
+    // PR12 (decisão do Pedro): o passo passou a se chamar "Estoque inicial e mínimo" e explica os dois campos.
+    await expect(page.getByRole('heading', { name: 'Estoque inicial e mínimo' })).toBeVisible();
+    await expect(page.getByText('Quantas peças tem agora')).toBeVisible();
+    await expect(page.getByText('Avisar quando ficar abaixo de (limite de estoque)')).toBeVisible();
     await page.getByLabel('Tenho').first().fill('5');
     await page.getByLabel('Mínimo').first().fill('1');
     await page.getByRole('button', { name: 'Aplicar a todos' }).click();

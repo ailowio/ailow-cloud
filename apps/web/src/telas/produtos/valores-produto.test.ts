@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { MARKUP_PADRAO_BPS } from '@ailow/shared/puro';
 import {
   MARKUP_MAXIMO_BPS,
+  markupInicialBps,
   ajustarMarkupBps,
   bpsParaTexto,
   digitosParaCentavos,
@@ -109,5 +111,24 @@ describe('texto do percentual', () => {
     expect(ajustarMarkupBps(8000, 500)).toBe(8500);
     expect(ajustarMarkupBps(300, -500)).toBe(0);
     expect(ajustarMarkupBps(MARKUP_MAXIMO_BPS - 100, 500)).toBe(MARKUP_MAXIMO_BPS);
+  });
+});
+
+// PR11: sem markup configurado na empresa (0), o assistente sugere 100%; com markup, usa o da empresa.
+describe('markup inicial do assistente (PR11)', () => {
+  it('a constante única vale 100% (10000 pontos-base)', () => {
+    expect(MARKUP_PADRAO_BPS).toBe(10_000);
+  });
+
+  it('empresa com markup 0: o preço sugerido é 2× o custo', () => {
+    expect(precoPorMarkup(4500, markupInicialBps(0))).toBe(9000);
+  });
+
+  it('empresa com 50%: o preço sugerido é 1,5× o custo', () => {
+    expect(precoPorMarkup(4500, markupInicialBps(5000))).toBe(6750);
+  });
+
+  it('o campo de markup abre em "100" quando a empresa não configurou', () => {
+    expect(bpsParaTexto(markupInicialBps(0))).toBe('100');
   });
 });

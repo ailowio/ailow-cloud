@@ -12,17 +12,28 @@ import { Carregando, ErroCarregar, useCarregar } from '../estados';
 import { BotaoConfigCategorias } from './ConfigCategorias';
 import {
   type LinhaEstoque,
+  TAMANHO_UNICO,
   adicionarCor,
   adicionarTamanho,
   alternarCor,
-  alternarTamanho,
+  alternarTamanhoExclusivo,
   combinacoesComExtras,
   skusDoFormulario,
 } from './grade';
+import { somarCaracteristica } from './ficha-categoria';
 import { PassoCores, PassoEixoExtra, PassoGrade, PassoTamanhos } from './PassosGrade';
 import { PassoCusto, PassoPreco } from './PassosValores';
+import {
+  type DadosRascunho,
+  type RascunhoLido,
+  apagarRascunho,
+  armazemDoNavegador,
+  gravarRascunho,
+  lerRascunho,
+  rascunhoTemConteudo,
+} from './rascunho-produto';
 import { PORTES_DISPONIVEIS, mensagemProdutos, rotuloPorte } from './rotulos';
-import { bpsParaTexto, markupBpsDoPreco, percentualParaBps, precoPorMarkup } from './valores-produto';
+import { bpsParaTexto, markupBpsDoPreco, markupInicialBps, percentualParaBps, precoPorMarkup } from './valores-produto';
 
 type PassoFixo = 'categoria' | 'modelo' | 'atributos' | 'tamanhos' | 'cores' | 'grade' | 'custo' | 'preco' | 'estoque';
 type PassoEixo = `eixo:${string}`;
@@ -39,7 +50,8 @@ const TITULOS_FIXOS: Record<PassoFixo, string> = {
   grade: 'Confira as variações',
   custo: 'Quanto custou?',
   preco: 'Por quanto vende?',
-  estoque: 'Quantas peças?',
+  // PR12 (decisão do Pedro): o nome antigo, "Quantas peças?", não dizia que também se pede o mínimo.
+  estoque: 'Estoque inicial e mínimo',
 };
 
 function tituloDoPasso(passo: Passo, eixos: { slug: string; nome: string }[]): string {
@@ -53,14 +65,17 @@ function tituloDoPasso(passo: Passo, eixos: { slug: string; nome: string }[]): s
 /** RF-PRO-01: novo produto passo a passo, uma decisão por tela. Só chega aqui o Dono (a API também exige). */
 export function NovoProduto(props: { api: Api; aoTerminar: (codigoParaBuscar?: string) => void; aoCancelar: () => void }) {
   const { carga, recarregar, tentarDeNovo } = useCarregar(async () => {
-    const [categorias, empresa, opcoes] = await Promise.all([
+    const [categorias, empresa, opcoes, eu] = await Promise.all([
       props.api.categorias('produto'),
       props.api.empresa(),
       props.api.opcoesGrade(),
+      // Só para saber de quem é o rascunho; sem resposta, o assistente funciona sem rascunho.
+      props.api.eu().catch(() => null),
     ]);
     return {
+      usuarioId: eu?.usuario.id ?? null,
       categorias: categorias.categorias.filter((c) => c.ativa),
-      markupBps: empresa.markup_bps,
+      markupBps: markupInicialBps(empresa.markup_bps),
       // ADR 017: só as opções ATIVAS da empresa aparecem para escolher (a configuração fica na engrenagem).
       tamanhos: opcoes.tamanhos.filter((t) => t.ativa).map((t) => t.nome),
       cores: opcoes.cores.filter((c) => c.ativa).map((c) => ({ nome: c.nome, amostra: c.amostra })),
@@ -84,6 +99,7 @@ export function NovoProduto(props: { api: Api; aoTerminar: (codigoParaBuscar?: s
   return (
     <Assistente
       api={props.api}
+      usuarioId={carga.dados.usuarioId}
       categorias={carga.dados.categorias}
       tamanhosDisponiveis={carga.dados.tamanhos}
       coresDisponiveis={carga.dados.cores}
@@ -100,6 +116,8 @@ const passoDoHistorico = (): Passo | undefined => (window.history.state as { usr
 
 function Assistente(props: {
   api: Api;
+  /** Dono do rascunho no aparelho; `null` = sem rascunho. */
+  usuarioId: string | null;
   categorias: Categoria[];
   tamanhosDisponiveis: string[];
   coresDisponiveis: { nome: string; amostra: string | null }[];
@@ -127,8 +145,25 @@ function Assistente(props: {
   const [eixosCat, setEixosCat] = useState<{ slug: string; nome: string; valores: string[] }[]>([]);
   const [escolhasExtras, setEscolhasExtras] = useState<Record<string, string[]>>({});
   const { pendente, rodar } = useAcao(mensagemProdutos);
+  // Rascunho de uma sessão anterior, oferecido no 1º passo. Enquanto houver oferta pendente nada é gravado por cima.
+  const [oferta, setOferta] = useState<RascunhoLido | null>(() => {
+    if (!props.usuarioId) return null;
+    const lido = lerRascunho(armazemDoNavegador(), props.usuarioId, Date.now());
+    const catId = lido?.dados.categoriaId;
+    // Categoria que não existe mais (ou foi desativada): o rascunho não faz sentido.
+    return lido && (catId == null || props.categorias.some((c) => c.id === catId)) ? lido : null;
+  });
+  // As escolhas dos eixos extras restauradas esperam a carga dos eixos da categoria (que zera o que havia).
+  const escolhasPendentes = useRef<Record<string, string[]> | null>(null);
 
-  const categoria = props.categorias.find((c) => c.id === categoriaId) ?? null;
+  // PR13: fichas gravadas aqui mesmo (a lista de categorias do pai só muda se ele recarregar); a ficha da API vence quando já tem itens.
+  const [fichas, setFichas] = useState<Record<string, string[]>>({});
+  const [novaCaracteristica, setNovaCaracteristica] = useState<string | null>(null);
+  const [erroCaracteristica, setErroCaracteristica] = useState<string | null>(null);
+  const categoriaBase = props.categorias.find((c) => c.id === categoriaId) ?? null;
+  const categoria: Categoria | null = categoriaBase
+    ? { ...categoriaBase, atributos: categoriaBase.atributos.length > 0 ? categoriaBase.atributos : (fichas[categoriaBase.id] ?? []) }
+    : null;
   const eixosExtras = eixosCat.filter((e) => e.slug !== 'tamanho' && e.slug !== 'cor');
 
   useEffect(() => {
@@ -151,7 +186,8 @@ function Assistente(props: {
             valores: (porSlug.get(e.slug)?.valores ?? []).filter((v) => v.ativa).map((v) => v.nome),
           })),
         );
-        setEscolhasExtras({});
+        setEscolhasExtras(escolhasPendentes.current ?? {});
+        escolhasPendentes.current = null;
       })
       .catch(() => {
         if (!ativo) return;
@@ -207,6 +243,77 @@ function Assistente(props: {
   const grade = combinacoesComExtras(tamanhos, cores, eixosParaGrade);
   const { skus, pendentes } = skusDoFormulario(tamanhos, cores, linhas, eixosParaGrade);
 
+  // Rascunho (PR12): tudo o que o Dono já digitou, gravado ~400 ms depois da última mudança. Nada de token/PIN.
+  const dadosRascunho: DadosRascunho = {
+    passo: passoAtual,
+    passos,
+    categoriaId,
+    nome,
+    porte,
+    atributos,
+    tamanhos,
+    tamanhosExtras,
+    cores,
+    coresExtras,
+    escolhasExtras,
+    custo,
+    preco,
+    markupTexto,
+    ultimaEdicao,
+    fornecedor,
+    linhas,
+  };
+  const gravavel = props.usuarioId !== null && oferta === null && criado === null && rascunhoTemConteudo(dadosRascunho);
+  const dadosJson = JSON.stringify(dadosRascunho);
+  const gravarPendente = useRef<(() => void) | null>(null);
+  /** Produto já criado: nenhuma gravação atrasada pode ressuscitar o rascunho. */
+  const concluido = useRef(false);
+  useEffect(() => {
+    if (!gravavel || props.usuarioId === null) return;
+    const usuario = props.usuarioId;
+    const gravar = () => {
+      gravarPendente.current = null;
+      if (concluido.current) return;
+      gravarRascunho(armazemDoNavegador(), usuario, JSON.parse(dadosJson) as DadosRascunho, Date.now());
+    };
+    gravarPendente.current = gravar;
+    const t = window.setTimeout(gravar, 400);
+    return () => window.clearTimeout(t);
+  }, [dadosJson, gravavel, props.usuarioId]);
+  // Saiu do assistente (Cancelar, seta) com uma gravação ainda no ar: grava agora, o rascunho fica para depois.
+  useEffect(() => () => gravarPendente.current?.(), []);
+
+  function descartarOferta() {
+    if (props.usuarioId) apagarRascunho(armazemDoNavegador(), props.usuarioId);
+    setOferta(null);
+  }
+
+  async function continuarRascunho() {
+    if (!oferta) return;
+    const d = oferta.dados;
+    escolhasPendentes.current = d.escolhasExtras;
+    setCategoriaId(d.categoriaId);
+    setNome(d.nome);
+    setPorte(d.porte);
+    setAtributos(d.atributos);
+    setTamanhos(d.tamanhos);
+    setTamanhosExtras(d.tamanhosExtras);
+    setCores(d.cores);
+    setCoresExtras(d.coresExtras);
+    setCusto(d.custo);
+    setPreco(d.preco);
+    setMarkupTexto(d.markupTexto);
+    setUltimaEdicao(d.ultimaEdicao);
+    setFornecedor(d.fornecedor);
+    setLinhas(d.linhas);
+    setOferta(null);
+    // Refaz uma entrada de histórico por passo até o salvo: o Voltar continua recuando um passo por vez.
+    const alvo = d.passos.indexOf(d.passo);
+    for (let i = 1; i <= alvo; i++) {
+      await navigate(location.pathname + location.search, { state: estadoDoPasso(d.passos[i] as string, i) });
+    }
+  }
+
   const custoOk = custo !== null && custo <= PRECO_MAXIMO_CENTAVOS;
   const precoOk = preco !== null && preco >= 1 && preco <= PRECO_MAXIMO_CENTAVOS;
   const podeContinuarFixo: Record<PassoFixo, boolean> = {
@@ -245,7 +352,33 @@ function Assistente(props: {
       });
       resultado = { numero: r.numero, codigos: r.skus.map((s) => s.codigo) };
     }, 'Produto cadastrado');
-    if (ok) setCriado(resultado);
+    if (ok) {
+      // Salvou: o rascunho cumpriu o papel (Cancelar, ao contrário, o mantém).
+      concluido.current = true;
+      gravarPendente.current = null;
+      if (props.usuarioId) apagarRascunho(armazemDoNavegador(), props.usuarioId);
+      setCriado(resultado);
+    }
+  }
+
+  /** PR13: soma uma característica à ficha da categoria (PUT /categorias/:id), já marcada neste produto. */
+  async function acrescentarCaracteristica() {
+    if (!categoria || novaCaracteristica === null) return;
+    const r = somarCaracteristica(categoria.atributos, novaCaracteristica);
+    if (!r.ok) {
+      setErroCaracteristica(r.motivo);
+      return;
+    }
+    setErroCaracteristica(null);
+    const nova = r.atributos[r.atributos.length - 1] as string;
+    const ok = await rodar(
+      () => props.api.alterarCategoria(categoria.id, { nome: categoria.nome, ativa: categoria.ativa, atributos: r.atributos }),
+      'Característica acrescentada',
+    );
+    if (!ok) return;
+    setFichas({ ...fichas, [categoria.id]: r.atributos });
+    setAtributos([...atributos, nova]);
+    setNovaCaracteristica(null);
   }
 
   /** Ao sair do custo, preço e markup se acertam: preço digitado manda no markup; senão o markup manda no preço. */
@@ -265,6 +398,8 @@ function Assistente(props: {
       void salvar();
       return;
     }
+    // Seguir adiante sem tocar na oferta = começar de novo: a gravação automática passa a valer.
+    setOferta(null);
     if (passoAtual === 'custo') reconciliarValores();
     navigate(location.pathname + location.search, { state: estadoDoPasso(passos[indice + 1] as Passo, indice + 1) });
   }
@@ -323,6 +458,23 @@ function Assistente(props: {
         <Progress value={((indice + 1) / passos.length) * 100} size="sm" aria-label={`Passo ${indice + 1} de ${passos.length}`} />
       </Stack>
 
+      {passoAtual === 'categoria' && oferta && (
+        <Alert color="marca" variant="light" title="Você tem um produto começado" data-rascunho-oferta>
+          <Stack gap="xs">
+            <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
+              {oferta.dados.nome.trim() !== '' ? `“${oferta.dados.nome.trim()}”, ` : ''}salvo em{' '}
+              {new Date(oferta.salvoEm).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}.
+            </Text>
+            <Button h={48} fw={700} onClick={() => void continuarRascunho()}>
+              Continuar de onde parou
+            </Button>
+            <Button h={48} variant="outline" color="gray" onClick={descartarOferta}>
+              Começar de novo
+            </Button>
+          </Stack>
+        </Alert>
+      )}
+
       {passoAtual === 'categoria' && (
         <Stack gap="xs" role="group" aria-label="Categoria">
           {props.categorias.map((c) => {
@@ -339,6 +491,7 @@ function Assistente(props: {
                 onClick={() => {
                   setCategoriaId(c.id);
                   setAtributos([]);
+                  setNovaCaracteristica(null);
                 }}
               >
                 <Group wrap="nowrap" gap="xs">
@@ -396,6 +549,42 @@ function Assistente(props: {
               Slim e Plus são produtos diferentes (modelo, fornecedor e preço próprios).
             </Text>
           </Stack>
+          {categoria && categoria.atributos.length === 0 && (
+            <Stack gap="xs" data-ficha-vazia>
+              <Text size="sm" c="dimmed">
+                Características como renda ou bojo ajudam a achar a peça; não geram variações.
+              </Text>
+              {novaCaracteristica === null ? (
+                <Button variant="subtle" h={48} onClick={() => setNovaCaracteristica('')}>
+                  Acrescentar características (renda, bojo…)
+                </Button>
+              ) : (
+                <Stack gap="xs">
+                  <TextInput
+                    label="Nova característica"
+                    size="lg"
+                    maxLength={40}
+                    autoComplete="off"
+                    placeholder="Ex.: Bojo"
+                    value={novaCaracteristica}
+                    error={erroCaracteristica}
+                    onChange={(e) => {
+                      setNovaCaracteristica(e.currentTarget.value);
+                      setErroCaracteristica(null);
+                    }}
+                  />
+                  <Group grow>
+                    <Button variant="default" h={48} onClick={() => setNovaCaracteristica(null)}>
+                      Cancelar
+                    </Button>
+                    <Button h={48} loading={pendente} onClick={() => void acrescentarCaracteristica()}>
+                      Acrescentar
+                    </Button>
+                  </Group>
+                </Stack>
+              )}
+            </Stack>
+          )}
         </Stack>
       )}
 
@@ -423,12 +612,13 @@ function Assistente(props: {
           disponiveis={props.tamanhosDisponiveis}
           tamanhos={tamanhos}
           extras={tamanhosExtras}
-          aoAlternar={(t) => setTamanhos(alternarTamanho(tamanhos, t))}
+          aoAlternar={(t) => setTamanhos(alternarTamanhoExclusivo(tamanhos, t))}
           aoAdicionar={(t) => {
             const novos = adicionarTamanho(tamanhos, t);
             if (novos.length === tamanhos.length) return;
             const t2 = t.trim().toUpperCase();
-            setTamanhos(novos);
+            // Digitar "U" também respeita a exclusividade do Tamanho único.
+            setTamanhos(t2 === TAMANHO_UNICO ? [TAMANHO_UNICO] : novos.filter((x) => x !== TAMANHO_UNICO));
             if (!props.tamanhosDisponiveis.includes(t2) && !tamanhosExtras.includes(t2)) {
               setTamanhosExtras([...tamanhosExtras, t2]);
             }
@@ -570,9 +760,14 @@ function EstoquePorSku(props: {
           Aplicar a todos
         </Button>
       </Stack>
-      <Text size="sm" c="dimmed">
-        “Mínimo” é a quantidade abaixo da qual você quer ser avisado. Use 0 se não quiser aviso.
-      </Text>
+      <Stack gap={4} data-legenda-estoque>
+        <Text size="sm">
+          <b>Tenho:</b> Quantas peças tem agora
+        </Text>
+        <Text size="sm">
+          <b>Mínimo:</b> Avisar quando ficar abaixo de (limite de estoque). Use 0 se não quiser aviso.
+        </Text>
+      </Stack>
       {props.grade.map((g) => {
         const linha = props.linhas[g.chave] ?? { inicial: '', minimo: '' };
         return (

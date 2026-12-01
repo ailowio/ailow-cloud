@@ -59,6 +59,21 @@ export function alternarTamanho(tamanhos: readonly string[], tamanho: string): s
   return novo.sort(compararTamanhos);
 }
 
+/** Tamanho único (grade 'unico'): não combina com nenhum outro tamanho (PR10). */
+export const TAMANHO_UNICO = 'U';
+
+/**
+ * Liga/desliga um tamanho respeitando a exclusividade do Tamanho único: marcar o "U" desmarca todos os outros
+ * (letras, numerações e digitados); marcar qualquer outro desmarca o "U".
+ */
+export function alternarTamanhoExclusivo(tamanhos: readonly string[], tamanho: string): string[] {
+  if (tamanho === TAMANHO_UNICO) return tamanhos.includes(TAMANHO_UNICO) ? [] : [TAMANHO_UNICO];
+  return alternarTamanho(
+    tamanhos.filter((t) => t !== TAMANHO_UNICO),
+    tamanho,
+  );
+}
+
 /** Tamanho digitado à mão (ex.: G1): maiúsculas, 1 a 3 letras ou números. Inválido ou repetido não entra. */
 export function adicionarTamanho(tamanhos: readonly string[], digitado: string): string[] {
   const t = digitado.trim().toUpperCase();
