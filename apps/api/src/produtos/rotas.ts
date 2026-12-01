@@ -12,6 +12,7 @@ import {
   produtoNovoSchema,
   produtosQuerySchema,
   produtosResponseSchema,
+  skuCustoEditarSchema,
   skuIdParamsSchema,
   skuParaVendaSchema,
   skuPorCodigoQuerySchema,
@@ -33,6 +34,7 @@ import {
   buscarSkuPorCodigo,
   criarProduto,
   dadosDasEtiquetas,
+  editarCustoDoSku,
   editarProduto,
   listarProdutos,
   movimentosDoSku,
@@ -194,6 +196,41 @@ export async function registrarRotasProdutos(app: FastifyInstance, deps: Deps, g
       } catch (err) {
         return responderErro(reply, err);
       }
+    },
+  );
+
+  rotas.put(
+    '/skus/:id/custo',
+    {
+      preValidation: soDono,
+      schema: {
+        tags: ['produtos'],
+        summary: 'Define o custo próprio de uma variação (SKU); null volta a usar o custo do produto (Dono)',
+        security: sessaoCookie,
+        params: skuIdParamsSchema,
+        body: skuCustoEditarSchema,
+        response: { 200: produtoEditadoSchema, 400: erroSchema, 404: erroSchema, ...erros },
+      },
+    },
+    async (request, reply) => {
+      const s = sessaoDe(request);
+      const quando = agora();
+      const produtoId = await withEmpresa(pool, s.empresaId, async (c) => {
+        const id = await editarCustoDoSku(c, request.params.id, request.body.custo_centavos);
+        if (id !== null) {
+          await registrarEvento(c, {
+            empresaId: s.empresaId,
+            atorTipo: 'usuario',
+            atorId: s.usuarioId,
+            alvoId: id,
+            tipo: 'produto_editado',
+            em: quando,
+          });
+        }
+        return id;
+      });
+      if (produtoId === null) return naoEncontrado(reply);
+      return reply.code(200).send({ id: produtoId });
     },
   );
 
