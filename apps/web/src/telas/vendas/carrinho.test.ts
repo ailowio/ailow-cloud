@@ -1,5 +1,45 @@
 import { describe, expect, it } from 'vitest';
-import { MENSAGEM_SEM_ESTOQUE, acrescentar, mudarQuantidade, quantidadeItens, subtotalCentavos } from './carrinho';
+import {
+  MENSAGEM_SEM_ESTOQUE,
+  acrescentar,
+  caracteristicasDoSku,
+  mudarQuantidade,
+  quantidadeItens,
+  subtotalCentavos,
+} from './carrinho';
+
+describe('caracteristicasDoSku (VN-A2, D-V2)', () => {
+  it('sem eixos usa Tamanho e Cor', () => {
+    expect(caracteristicasDoSku({ tamanho: 'M', cor: 'Preto' })).toEqual([
+      { rotulo: 'Tamanho', valor: 'M' },
+      { rotulo: 'Cor', valor: 'Preto' },
+    ]);
+  });
+
+  it('com eixos usa o nome de cada eixo como rótulo, na ordem da categoria', () => {
+    const r = caracteristicasDoSku({
+      tamanho: 'M',
+      cor: 'Preto',
+      eixos: [
+        { slug: 'tamanho', nome: 'Tamanho', valor: 'M' },
+        { slug: 'cor', nome: 'Cor', valor: 'Preto' },
+        { slug: 'bojo', nome: 'Bojo', valor: 'Com' },
+      ],
+    });
+    expect(r).toEqual([
+      { rotulo: 'Tamanho', valor: 'M' },
+      { rotulo: 'Cor', valor: 'Preto' },
+      { rotulo: 'Bojo', valor: 'Com' },
+    ]);
+  });
+
+  it('eixos vazio cai em Tamanho e Cor', () => {
+    expect(caracteristicasDoSku({ tamanho: 'G', cor: 'Nude', eixos: [] })).toEqual([
+      { rotulo: 'Tamanho', valor: 'G' },
+      { rotulo: 'Cor', valor: 'Nude' },
+    ]);
+  });
+});
 
 const peca = {
   skuId: '11111111-1111-4111-8111-111111111111',

@@ -1,5 +1,5 @@
 import type { SkuParaVenda, Venda } from '@ailow/shared';
-import type { ItemVenda } from './carrinho';
+import { type ItemVenda, caracteristicasDoSku } from './carrinho';
 
 /**
  * ADR 014 (opção 1, "cancelar e refazer"): monta o carrinho a partir da venda cancelada. Mesmas peças e quantidades,
@@ -21,6 +21,7 @@ export function itensParaRefazer(venda: Pick<Venda, 'itens'>, skus: readonly Sku
       codigo: s.codigo,
       nome: s.nome,
       detalhe: `${s.tamanho} · ${s.cor}`,
+      caracteristicas: caracteristicasDoSku(s),
       precoCentavos: s.preco_centavos,
       estoque: s.estoque,
       qtd: Math.min(i.quantidade, s.estoque),
