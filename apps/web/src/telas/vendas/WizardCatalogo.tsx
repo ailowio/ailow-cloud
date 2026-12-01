@@ -18,7 +18,7 @@ import { ProgressoDoPasso } from '../../componentes/Assistente';
 import { Modal } from '../../componentes/navegacao';
 import { amostraDaCor } from '../produtos/grade';
 import { Carregando } from '../estados';
-import type { ItemVenda } from './carrinho';
+import { type ItemVenda, caracteristicasDoSku } from './carrinho';
 import { chaveIconeCategoria, resumoEstoqueProduto, type ChaveIconeCategoria } from './icone-categoria';
 import { rotuloEstoqueVenda } from './selo-estoque-venda';
 import {
@@ -55,6 +55,7 @@ function pecaDe(produto: Produto, sku: Produto['skus'][number]): Omit<ItemVenda,
     detalhe: sku.eixos?.length
       ? sku.eixos.map((e) => e.valor).join(' · ')
       : `${sku.tamanho} · ${sku.cor}`,
+    caracteristicas: caracteristicasDoSku(sku),
     precoCentavos: produto.preco_centavos,
     estoque: sku.estoque,
     estoqueMinimo: sku.estoque_minimo,

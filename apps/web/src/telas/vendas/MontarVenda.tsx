@@ -23,6 +23,7 @@ import {
   MENSAGEM_SEM_ESTOQUE,
   type ItemVenda,
   acrescentar,
+  caracteristicasDoSku,
   mudarQuantidade,
   quantidadeItens,
   subtotalCentavos,
@@ -45,6 +46,7 @@ function pecaDe(produto: Produto, sku: Produto['skus'][number]): Omit<ItemVenda,
     detalhe: sku.eixos?.length
       ? sku.eixos.map((e) => e.valor).join(' · ')
       : `${sku.tamanho} · ${sku.cor}`,
+    caracteristicas: caracteristicasDoSku(sku),
     precoCentavos: produto.preco_centavos,
     estoque: sku.estoque,
     estoqueMinimo: sku.estoque_minimo,
@@ -151,6 +153,7 @@ export function MontarVenda(props: {
         codigo: sku.codigo,
         nome: sku.nome,
         detalhe: `${sku.tamanho} · ${sku.cor}`,
+        caracteristicas: caracteristicasDoSku(sku),
         precoCentavos: sku.preco_centavos,
         estoque: sku.estoque,
       });
