@@ -187,7 +187,8 @@ test('Chegou mercadoria no pop-up: escolhe a variação, lança a entrada e o sa
   const alvo = antes.skus.find((s) => s.tamanho === 'G') as SkuApi;
 
   await dialogo.getByRole('button', { name: 'Chegou mercadoria' }).click();
-  await dialogo.locator(`[data-sku-codigo="${alvo.codigo}"]`).click();
+  // PR01: a escolha da variação agora é num seletor próprio (antes era tocar na lista do detalhe).
+  await page.getByRole('dialog', { name: 'Qual variação?', exact: true }).locator(`[data-sku-codigo="${alvo.codigo}"]`).click();
   const folha = page.getByRole('dialog', { name: 'Peça', exact: true });
   await expect(folha).toBeVisible();
   await folha.getByLabel('Quantas peças?').fill('2');

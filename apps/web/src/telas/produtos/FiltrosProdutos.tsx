@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Button, Group, NativeSelect, SegmentedControl, Stack } from '@mantine/core';
 import { useLocalStorage } from '@mantine/hooks';
-import { IconFilter, IconX } from '@tabler/icons-react';
+import { IconFilter, IconLayoutGrid, IconList, IconX } from '@tabler/icons-react';
 import type { Api } from '../../api/endpoints';
 import { Modal } from '../../componentes/navegacao';
 import { fecharModal } from '../config/comum';
@@ -39,12 +39,14 @@ export function BarraProdutos(props: {
           data-visao-produtos={props.visao}
           aria-label="Ver produtos como"
           size="md"
+          className="ailow-visao"
+          fullWidth
           style={{ flex: 1 }}
           value={props.visao}
           onChange={(v) => props.aoMudarVisao(v === 'catalogo' ? 'catalogo' : 'lista')}
           data={[
-            { value: 'lista', label: 'Lista' },
-            { value: 'catalogo', label: 'Catálogo' },
+            { value: 'lista', label: <RotuloVisao icone={<IconList size={18} aria-hidden />} texto="Lista" /> },
+            { value: 'catalogo', label: <RotuloVisao icone={<IconLayoutGrid size={18} aria-hidden />} texto="Catálogo" /> },
           ]}
         />
         <Button
@@ -81,6 +83,15 @@ export function BarraProdutos(props: {
         />
       )}
     </Stack>
+  );
+}
+
+function RotuloVisao(props: { icone: ReactNode; texto: string }) {
+  return (
+    <Group gap={6} justify="center" wrap="nowrap">
+      {props.icone}
+      <span>{props.texto}</span>
+    </Group>
   );
 }
 
