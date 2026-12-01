@@ -20,6 +20,7 @@ import {
   combinacoesComExtras,
   skusDoFormulario,
 } from './grade';
+import { somarCaracteristica } from './ficha-categoria';
 import { PassoCores, PassoEixoExtra, PassoGrade, PassoTamanhos } from './PassosGrade';
 import { PassoCusto, PassoPreco } from './PassosValores';
 import {
@@ -155,7 +156,14 @@ function Assistente(props: {
   // As escolhas dos eixos extras restauradas esperam a carga dos eixos da categoria (que zera o que havia).
   const escolhasPendentes = useRef<Record<string, string[]> | null>(null);
 
-  const categoria = props.categorias.find((c) => c.id === categoriaId) ?? null;
+  // PR13: fichas gravadas aqui mesmo (a lista de categorias do pai só muda se ele recarregar); a ficha da API vence quando já tem itens.
+  const [fichas, setFichas] = useState<Record<string, string[]>>({});
+  const [novaCaracteristica, setNovaCaracteristica] = useState<string | null>(null);
+  const [erroCaracteristica, setErroCaracteristica] = useState<string | null>(null);
+  const categoriaBase = props.categorias.find((c) => c.id === categoriaId) ?? null;
+  const categoria: Categoria | null = categoriaBase
+    ? { ...categoriaBase, atributos: categoriaBase.atributos.length > 0 ? categoriaBase.atributos : (fichas[categoriaBase.id] ?? []) }
+    : null;
   const eixosExtras = eixosCat.filter((e) => e.slug !== 'tamanho' && e.slug !== 'cor');
 
   useEffect(() => {
@@ -353,6 +361,26 @@ function Assistente(props: {
     }
   }
 
+  /** PR13: soma uma característica à ficha da categoria (PUT /categorias/:id), já marcada neste produto. */
+  async function acrescentarCaracteristica() {
+    if (!categoria || novaCaracteristica === null) return;
+    const r = somarCaracteristica(categoria.atributos, novaCaracteristica);
+    if (!r.ok) {
+      setErroCaracteristica(r.motivo);
+      return;
+    }
+    setErroCaracteristica(null);
+    const nova = r.atributos[r.atributos.length - 1] as string;
+    const ok = await rodar(
+      () => props.api.alterarCategoria(categoria.id, { nome: categoria.nome, ativa: categoria.ativa, atributos: r.atributos }),
+      'Característica acrescentada',
+    );
+    if (!ok) return;
+    setFichas({ ...fichas, [categoria.id]: r.atributos });
+    setAtributos([...atributos, nova]);
+    setNovaCaracteristica(null);
+  }
+
   /** Ao sair do custo, preço e markup se acertam: preço digitado manda no markup; senão o markup manda no preço. */
   function reconciliarValores() {
     if (custo === null) return;
@@ -463,6 +491,7 @@ function Assistente(props: {
                 onClick={() => {
                   setCategoriaId(c.id);
                   setAtributos([]);
+                  setNovaCaracteristica(null);
                 }}
               >
                 <Group wrap="nowrap" gap="xs">
@@ -520,6 +549,42 @@ function Assistente(props: {
               Slim e Plus são produtos diferentes (modelo, fornecedor e preço próprios).
             </Text>
           </Stack>
+          {categoria && categoria.atributos.length === 0 && (
+            <Stack gap="xs" data-ficha-vazia>
+              <Text size="sm" c="dimmed">
+                Características como renda ou bojo ajudam a achar a peça; não geram variações.
+              </Text>
+              {novaCaracteristica === null ? (
+                <Button variant="subtle" h={48} onClick={() => setNovaCaracteristica('')}>
+                  Acrescentar características (renda, bojo…)
+                </Button>
+              ) : (
+                <Stack gap="xs">
+                  <TextInput
+                    label="Nova característica"
+                    size="lg"
+                    maxLength={40}
+                    autoComplete="off"
+                    placeholder="Ex.: Bojo"
+                    value={novaCaracteristica}
+                    error={erroCaracteristica}
+                    onChange={(e) => {
+                      setNovaCaracteristica(e.currentTarget.value);
+                      setErroCaracteristica(null);
+                    }}
+                  />
+                  <Group grow>
+                    <Button variant="default" h={48} onClick={() => setNovaCaracteristica(null)}>
+                      Cancelar
+                    </Button>
+                    <Button h={48} loading={pendente} onClick={() => void acrescentarCaracteristica()}>
+                      Acrescentar
+                    </Button>
+                  </Group>
+                </Stack>
+              )}
+            </Stack>
+          )}
         </Stack>
       )}
 
