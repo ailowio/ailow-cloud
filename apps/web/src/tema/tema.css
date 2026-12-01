@@ -284,6 +284,30 @@ h1, h2, h3, h4 {
   font-weight: 700;
 }
 
+/* Lista | Catálogo (PR03): trilho com borda, opção selecionada na cor de ação com texto AA (--ailow-sobre-acao). */
+.ailow-visao {
+  background: var(--ailow-superficie-2);
+  border: 1px solid var(--ailow-borda);
+}
+.ailow-visao .mantine-SegmentedControl-indicator {
+  background: var(--ailow-acao);
+  box-shadow: none;
+}
+.ailow-visao .mantine-SegmentedControl-label {
+  font-weight: 600;
+  color: var(--ailow-texto);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding-inline: 6px;
+}
+.ailow-visao .mantine-SegmentedControl-label[data-active],
+.ailow-visao .mantine-SegmentedControl-label[data-active]:hover {
+  color: var(--ailow-sobre-acao);
+  font-weight: 700;
+}
+
 /* Tabela só no computador; no celular a lista vira cartões (princípio 6). */
 .so-desktop { display: none; }
 @media (min-width: 48em) {
