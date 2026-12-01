@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Box, Button, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
 import type { FormaPagamento, VendaFinalizar } from '@ailow/shared';
 import { calcularFechamento, normalizarCelular, totaisDaVenda } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
 import { Valor } from '../../componentes';
 import { centavosParaTexto, reaisParaCentavos } from '../../lib/dinheiro';
+import { aplicarMascaraCelular, mascararDigitando } from '../../lib/mascara-celular';
 import { useAcao } from '../config/comum';
 import type { ItemVenda } from './carrinho';
 import { textoEntraNoFinanceiroHoje } from './financeiro-hoje';
@@ -25,7 +26,21 @@ export function Fechamento(props: {
   aoFinalizar: (vendaId: string) => void;
 }) {
   const { pendente, rodar } = useAcao(mensagemVenda);
-  const [celular, setCelular] = useState(props.celularInicial ?? '');
+  const [celular, setCelular] = useState(mascararDigitando(props.celularInicial ?? ''));
+  const campoCelular = useRef<HTMLInputElement>(null);
+  const cursorCelular = useRef<number | null>(null);
+  // Depois de reformatar, devolve o cursor ao mesmo dígito (senão ele pula para o fim ao editar no meio).
+  useLayoutEffect(() => {
+    if (cursorCelular.current !== null && campoCelular.current) {
+      campoCelular.current.setSelectionRange(cursorCelular.current, cursorCelular.current);
+      cursorCelular.current = null;
+    }
+  });
+  function mudarCelular(alvo: HTMLInputElement) {
+    const r = aplicarMascaraCelular(alvo.value, alvo.selectionStart ?? alvo.value.length, celular);
+    cursorCelular.current = r.cursor;
+    setCelular(r.texto);
+  }
   const [nome, setNome] = useState('');
   const [nomeAchado, setNomeAchado] = useState<string | null>(null);
   const [buscando, setBuscando] = useState(false);
@@ -107,7 +122,7 @@ export function Fechamento(props: {
 
   return (
     <Stack gap="md">
-      <TextInput size="lg" label="Celular do cliente" placeholder="(11) 91234-5678" inputMode="tel" autoFocus autoComplete="off" value={celular} onChange={(e) => setCelular(e.currentTarget.value)} />
+      <TextInput size="lg" label="Celular do cliente" placeholder="(11) 91234-5678" inputMode="tel" autoFocus autoComplete="off" ref={campoCelular} value={celular} onChange={(e) => mudarCelular(e.currentTarget)} />
       {buscando && <Text c="dimmed">Procurando o cliente…</Text>}
       {nomeAchado && (
         <Text fw={650} style={{ overflowWrap: 'anywhere' }}>
