@@ -13,6 +13,7 @@ import { chaveCor, type Perfil, type Produto } from '@ailow/shared';
 import type { Api } from '../../api/endpoints';
 import { GradeAcoes } from '../../componentes/GradeAcoes';
 import { Paginacao, usePaginacao } from '../../componentes/Paginacao';
+import { avisarErro } from '../../lib/avisos';
 import { AVISO_CORTE, avisoDeCorte, mesclarBusca } from '../../lib/busca-servidor';
 import { useBuscaNoServidor, useTextoComEspera } from '../../lib/useBuscaNoServidor';
 import { amostraDaCor } from '../produtos/grade';
@@ -21,7 +22,6 @@ import { Carregando, useCarregar } from '../estados';
 import { BarraCarrinho } from './BarraCarrinho';
 import { CartaoPecaVenda } from './CartaoPecaVenda';
 import {
-  MENSAGEM_SEM_ESTOQUE,
   type ItemVenda,
   acrescentar,
   caracteristicasDoSku,
@@ -33,6 +33,8 @@ import { Scanner } from './Scanner';
 import { WizardCatalogo } from './WizardCatalogo';
 
 const SEM_PRODUTOS: Produto[] = [];
+/** D-V4: duração do toast de aviso da venda (sem estoque, peça não achada). */
+const DURACAO_AVISO_MS = 5000;
 /** Opções de peças por página na busca da venda; padrão 5. */
 const POR_PAGINA_OPCOES = [5, 10, 20] as const;
 const POR_PAGINA_PADRAO = 5;
@@ -76,7 +78,6 @@ export function MontarVenda(props: {
   const [lendo, setLendo] = useState(false);
   /** D-V3: visão da tela (só em memória): lista com busca ou catálogo embutido. */
   const [visao, setVisao] = useState<'lista' | 'catalogo'>('lista');
-  const [aviso, setAviso] = useState<string | null>(null);
   const [porPagina, setPorPagina] = useState(POR_PAGINA_PADRAO);
   const consulta = useTextoComEspera(busca, 250);
   const dono = props.perfil === 'dono';
@@ -134,16 +135,21 @@ export function MontarVenda(props: {
   const temCarrinho = qtdCarrinho > 0;
   const mostrandoSugestoes = consulta === '';
 
+  /** VN-A4 / D-V4: aviso da venda (sem estoque, peça não achada) é toast vermelho de 5 s, visível sem rolar. */
+  function avisar(mensagem: string | null) {
+    if (mensagem) avisarErro(mensagem, DURACAO_AVISO_MS);
+  }
+
   function entrar(peca: Omit<ItemVenda, 'qtd'>) {
     const r = acrescentar(props.itens, peca);
     props.aoMudar(r.itens);
-    setAviso(r.aviso);
+    avisar(r.aviso);
   }
 
   function ajustar(codigo: string, delta: number) {
     const r = mudarQuantidade(props.itens, codigo, delta);
     props.aoMudar(r.itens);
-    setAviso(r.aviso);
+    avisar(r.aviso);
   }
 
   async function aoCodigo(codigo: string) {
@@ -160,7 +166,7 @@ export function MontarVenda(props: {
         estoque: sku.estoque,
       });
     } catch {
-      setAviso('Não achei essa peça. Confira a etiqueta ou use Buscar.');
+      avisar('Não achei essa peça. Confira a etiqueta ou use Buscar.');
     }
   }
 
@@ -289,11 +295,6 @@ export function MontarVenda(props: {
         )}
       </Stack>
         </>
-      )}
-      {aviso && (
-        <Alert color="red" icon={<IconAlertCircle />} role="alert">
-          {aviso === MENSAGEM_SEM_ESTOQUE ? MENSAGEM_SEM_ESTOQUE : aviso}
-        </Alert>
       )}
       <BarraCarrinho quantidade={qtdCarrinho} totalCentavos={subtotalCentavos(props.itens)} aoAbrir={props.aoCarrinho} />
     </Stack>

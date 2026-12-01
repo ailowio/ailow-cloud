@@ -47,6 +47,12 @@ describe('MontarVenda UI (V03)', () => {
     expect(fonte).toContain('amostraDaCor');
   });
 
+  it('VN-A4 / D-V4: aviso de estoque é toast de 5 s (avisarErro), sem Alert no fim da lista', () => {
+    expect(fonte).toMatch(/DURACAO_AVISO_MS\s*=\s*5000/);
+    expect(fonte).toMatch(/avisarErro\(mensagem,\s*DURACAO_AVISO_MS\)/);
+    expect(fonte).not.toMatch(/setAviso|MENSAGEM_SEM_ESTOQUE/);
+  });
+
   it('Buscar não tem autoFocus (teclado só ao tocar no campo)', () => {
     expect(fonte).toMatch(/label="Buscar"/);
     expect(fonte).not.toMatch(/\bautoFocus\b/);
