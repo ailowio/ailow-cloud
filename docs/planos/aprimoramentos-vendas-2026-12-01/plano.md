@@ -121,4 +121,7 @@ Ao terminar: 1 commit + relatório (arquivos, testes, evidência, medições, d�
 ```
 
 ### Estado de retomada — 2026-12-01 (sobrescrever a cada fechamento)
-- Plano criado. Worktrees A e B nascem de `d9051b1` (v1.9.0 em produção). Nenhuma sessão executada.
+- **Concluído e em produção na v1.10.0** (deploy único com o plano de Produtos; run 46768660210, success, tag em `fb6fd1d`; `/health` ok e bundle com as telas novas conferidos por fora).
+- Onda A (#57): VN-A1..A5 + VP-C4 (seed sem "(est.)") + correção da página que rolava (VisuallyHidden). Onda B (#56): VF-B1..B4. Onda C (#59): VP-C1..C3 + data do comprovante no fuso de São Paulo. Correção pós-plano (#61, entrou via #60): catálogo da venda carrega todas as páginas de produtos.
+- **Pendente do Pedro:** renomear os 6 produtos de produção com "(est.)"; validar no celular a impressão térmica real (altura estimada), o PIN e o toast de 5 s.
+- Lições: L-0012 (rec. 6), L-0015 (rec. 5), L-0051 (credenciais de dev impressas), L-0052 (tela usava só a 1ª página do cursor).
