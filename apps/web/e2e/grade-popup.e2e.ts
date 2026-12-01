@@ -167,16 +167,13 @@ test('Vendas: grade de ações com ícones; cada toque leva à tela certa', asyn
   const grade = page.locator('[data-grade-acoes]');
   await expect(grade).toBeVisible();
   const botoes = grade.getByRole('button');
-  // V03: 5 ações (Novo produto no centro da 1ª fileira); wrap em 3+2.
-  expect(await botoes.count()).toBe(5);
-  const caixas = await Promise.all([0, 1, 2, 3, 4].map((i) => caixa(botoes.nth(i))));
-  expect(caixas.slice(0, 3).every((c) => Math.abs(c.y - caixas[0]!.y) < 4), '1ª fileira: 3 ações').toBe(true);
-  expect(caixas.slice(3).every((c) => Math.abs(c.y - caixas[3]!.y) < 4), '2ª fileira: 2 ações').toBe(true);
-  expect(caixas[3]!.y).toBeGreaterThan(caixas[0]!.y + 20);
+  // D-V3: 4 ações (Escanear · Novo produto · Gerenciar · Finalizar) numa única linha.
+  expect(await botoes.count()).toBe(4);
+  const caixas = await Promise.all([0, 1, 2, 3].map((i) => caixa(botoes.nth(i))));
+  expect(caixas.every((c) => Math.abs(c.y - caixas[0]!.y) <= 2), 'uma linha com 4 ações').toBe(true);
   expect(caixas.every((c) => c.width >= 48 && c.height >= 48)).toBe(true);
-  expect(await grade.locator('svg').count(), 'um ícone por ação').toBeGreaterThanOrEqual(5);
+  expect(await grade.locator('svg').count(), 'um ícone por ação').toBeGreaterThanOrEqual(4);
   await expect(grade.getByRole('button', { name: 'Novo produto' })).toBeVisible();
-  await expect(grade.getByRole('button', { name: 'Todos os produtos' })).toBeVisible();
 
   // Finalizar começa desligado (carrinho vazio) e liga com uma peça.
   await expect(grade.getByRole('button', { name: 'Finalizar', exact: true })).toBeDisabled();
@@ -197,6 +194,7 @@ test('Vendas: grade de ações com ícones; cada toque leva à tela certa', asyn
   await page.locator('[data-grade-acoes]').getByRole('button', { name: /Gerenciar vendas/ }).click();
   await expect(page).toHaveURL(/\/vendas\/relatorio$/);
   await page.goBack();
-  await page.locator('[data-grade-acoes]').getByRole('button', { name: 'Todos os produtos' }).click();
-  await expect(page.getByRole('dialog', { name: 'Catálogo' })).toBeVisible();
+  // D-V3: o catálogo deixou a grade; abre pela alternância Lista | Catálogo (embutido, sem modal).
+  await page.locator('label', { hasText: 'Catálogo' }).click();
+  await expect(page.locator('[data-wizard-catalogo]')).toBeVisible();
 });

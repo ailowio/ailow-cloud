@@ -1,12 +1,35 @@
 // Carrinho da venda (RF-VEN-03/04). A peça só entra se houver estoque; ler de novo soma 1. Sem item avulso.
 
+import type { SkuEixoValor } from '@ailow/shared';
+
 export const MENSAGEM_SEM_ESTOQUE = 'Peça sem estoque — chame o Dono';
+
+/** Característica da peça com rótulo explícito ("Tamanho: M"); o rótulo é o nome do eixo (D-V2/D-V5). */
+export interface Caracteristica {
+  rotulo: string;
+  valor: string;
+}
+
+/** Eixos do SKU (ordem da categoria) viram características; sem eixos, Tamanho e Cor. */
+export function caracteristicasDoSku(sku: {
+  tamanho: string;
+  cor: string;
+  eixos?: readonly SkuEixoValor[];
+}): Caracteristica[] {
+  if (sku.eixos?.length) return sku.eixos.map((e) => ({ rotulo: e.nome, valor: e.valor }));
+  return [
+    { rotulo: 'Tamanho', valor: sku.tamanho },
+    { rotulo: 'Cor', valor: sku.cor },
+  ];
+}
 
 export interface ItemVenda {
   skuId: string;
   codigo: string;
   nome: string;
   detalhe: string;
+  /** Características estruturadas (VN-A2); o carrinho visual passa a usá-las na VN-A5. */
+  caracteristicas?: Caracteristica[];
   precoCentavos: number;
   estoque: number;
   /** Presente para o Dono (RF-PRO-07); ausente para o Vendedor. */

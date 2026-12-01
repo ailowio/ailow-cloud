@@ -4,6 +4,15 @@ Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamen
 
 ## [Não publicado]
 
+### Vendas — Nova venda (nota de voz 01/12, Onda A)
+Sem migração nem OpenAPI novo.
+- Teclado do PIN no padrão do Ailow Pulse: teclas de 64 px com espaço de 10 px, dígito maior, linha de aviso reservada e teclado físico (dígitos e Backspace).
+- Card da peça sem o SKU: mostra **Tamanho: M** e **Cor: Preto** (e os demais eixos) com rótulo; o código continua na busca e no leitor de tela.
+- Ações da Nova venda numa linha só (Escanear · Novo produto · Gerenciar · Finalizar) e alternância **Lista | Catálogo** acima da busca; o catálogo abre embutido na página.
+- Sem estoque suficiente: aviso em toast vermelho de 5 s no topo (antes ficava no fim da lista, fora da vista).
+- Carrinho mostra **Tamanho: M · Cor: Vermelho** em cada item, inclusive no carrinho do "Refazer venda".
+- Seed Marcant (`seed-marcant-via-api.mjs --com-produtos`): nomes sem o sufixo "(est.)", que aparecia na venda e no WhatsApp; rodar de novo não duplica quem já tem o nome antigo. Os 6 produtos já semeados em produção mantêm o nome até serem renomeados (dado de produção: decisão do Pedro).
+
 ### Vendas — Fechamento (nota de voz 01/12, Onda B)
 Sem migração nem OpenAPI novo.
 - Celular do cliente com máscara ao digitar, `(11) 91234-5678` (colar com +55, apagar no meio e cursor no lugar certo); a API continua recebendo só dígitos.

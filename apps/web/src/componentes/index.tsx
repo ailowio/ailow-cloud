@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ActionIcon, Badge, Box, Button, Group, Indicator, Progress, SimpleGrid, Stack, Text, UnstyledButton,
 } from '@mantine/core';
@@ -54,20 +54,37 @@ export function EstadoVazio(props: { titulo: string; texto: string; acao?: strin
   );
 }
 
-/** Teclado numérico do PIN: 4 pontos de progresso na cor da marca, teclas de 64 px. */
-export function TecladoPin({ onCompleto, desabilitado }: { onCompleto: (pin: string) => void; desabilitado?: boolean }) {
+/**
+ * Teclado numérico do PIN no padrão do Ailow Pulse (D-V1): 4 pontos na cor de ação, teclas de 64 px com espaçamento 10,
+ * linha de `situacao` com altura reservada (mensagem sem empurrar o teclado) e teclado físico (dígitos e Backspace).
+ */
+export function TecladoPin(props: { onCompleto: (pin: string) => void; desabilitado?: boolean; situacao?: string }) {
+  const { onCompleto, desabilitado } = props;
   const [pin, setPin] = useState('');
+  const pinRef = useRef(pin);
+  pinRef.current = pin;
   const tecla = (k: string) => {
     if (desabilitado) return;
     vibrarToque();
-    const novo = pin + k;
+    const novo = pinRef.current + k;
     if (novo.length > 4) return;
     if (novo.length === 4) { setPin(''); onCompleto(novo); return; }
     setPin(novo);
   };
+  const teclaRef = useRef(tecla);
+  teclaRef.current = tecla;
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/^\d$/.test(e.key)) teclaRef.current(e.key);
+      else if (e.key === 'Backspace') setPin((p) => p.slice(0, -1));
+    };
+    window.addEventListener('keydown', aoTeclar);
+    return () => window.removeEventListener('keydown', aoTeclar);
+  }, []);
   return (
-    <Stack align="center" gap="md">
-      <Group gap="md" aria-label={`${pin.length} de 4 dígitos`}>
+    <Stack align="center" gap="sm" w="100%">
+      <Group gap="md" role="img" aria-label={`${pin.length} de 4 dígitos`}>
         {[0, 1, 2, 3].map((i) => (
           <Box
             key={i}
@@ -82,14 +99,17 @@ export function TecladoPin({ onCompleto, desabilitado }: { onCompleto: (pin: str
           />
         ))}
       </Group>
-      <SimpleGrid cols={3} spacing="sm" w="100%" maw={320}>
+      <Text role="status" aria-live="polite" c="red" fw={600} ta="center" mih={44} size="sm" style={{ overflowWrap: 'anywhere' }}>
+        {props.situacao ?? ''}
+      </Text>
+      <SimpleGrid cols={3} spacing={10} w="100%" maw={320}>
         {['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '<'].map((k) =>
           k === '' ? <span key="vazio" /> : k === '<' ? (
-            <ActionIcon key={k} h={64} w="100%" variant="default" className="ailow-bloco" aria-label="Apagar" disabled={desabilitado} onClick={() => setPin(pin.slice(0, -1))}>
-              <IconBackspace />
+            <ActionIcon key={k} h={64} w="100%" variant="default" className="ailow-bloco" aria-label="Apagar" disabled={desabilitado || pin.length === 0} onClick={() => setPin((p) => p.slice(0, -1))}>
+              <IconBackspace stroke={1.75} aria-hidden />
             </ActionIcon>
           ) : (
-            <Button key={k} h={64} variant="default" className="ailow-bloco" fz={24} fw={600} disabled={desabilitado} onClick={() => tecla(k)}>{k}</Button>
+            <Button key={k} h={64} variant="default" className="ailow-bloco" fz={26} fw={600} disabled={desabilitado} onClick={() => tecla(k)}>{k}</Button>
           ),
         )}
       </SimpleGrid>
@@ -98,7 +118,15 @@ export function TecladoPin({ onCompleto, desabilitado }: { onCompleto: (pin: str
 }
 
 /** Carrinho: itens, quantidade e total em centavos. */
-export interface ItemCarrinho { codigo: string; nome: string; detalhe: string; precoCentavos: number; qtd: number }
+export interface ItemCarrinho {
+  codigo: string;
+  nome: string;
+  detalhe: string;
+  /** Opcional (VN-A5): "Tamanho: M · Cor: Vermelho" com rótulos; sem isto vale o `detalhe`. */
+  caracteristicas?: { rotulo: string; valor: string }[];
+  precoCentavos: number;
+  qtd: number;
+}
 export function Carrinho(props: { itens: ItemCarrinho[]; onMudar: (codigo: string, delta: number) => void }) {
   const total = props.itens.reduce((a, i) => a + i.precoCentavos * i.qtd, 0);
   if (props.itens.length === 0) {
@@ -115,7 +143,21 @@ export function Carrinho(props: { itens: ItemCarrinho[]; onMudar: (codigo: strin
         >
           {/* Nome nunca é truncado: o vendedor precisa saber o que está no carrinho. */}
           <Text fw={700} fz="md" style={{ overflowWrap: 'anywhere' }}>{i.nome}</Text>
-          <Text size="sm" c="dimmed">{i.detalhe}</Text>
+          {i.caracteristicas?.length ? (
+            <Group gap={6} wrap="wrap" data-caracteristicas>
+              {i.caracteristicas.map((c, n) => (
+                <Group key={c.rotulo} gap={6} wrap="nowrap" data-caracteristica={c.rotulo}>
+                  {n > 0 ? <Text size="sm" c="dimmed" aria-hidden>·</Text> : null}
+                  <Text size="sm" style={{ overflowWrap: 'anywhere' }}>
+                    <Text span c="dimmed" inherit>{c.rotulo}:</Text>{' '}
+                    <Text span fw={600} inherit>{c.valor}</Text>
+                  </Text>
+                </Group>
+              ))}
+            </Group>
+          ) : (
+            <Text size="sm" c="dimmed">{i.detalhe}</Text>
+          )}
           <Group justify="space-between" align="center" wrap="wrap" gap="sm">
             <Group gap={8} wrap="nowrap">
               <ActionIcon variant="default" size={48} aria-label={`Menos ${i.nome}`} onClick={() => props.onMudar(i.codigo, -1)}>−</ActionIcon>

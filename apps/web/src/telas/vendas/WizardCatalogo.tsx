@@ -18,7 +18,7 @@ import { ProgressoDoPasso } from '../../componentes/Assistente';
 import { Modal } from '../../componentes/navegacao';
 import { amostraDaCor } from '../produtos/grade';
 import { Carregando } from '../estados';
-import type { ItemVenda } from './carrinho';
+import { type ItemVenda, caracteristicasDoSku } from './carrinho';
 import { chaveIconeCategoria, resumoEstoqueProduto, type ChaveIconeCategoria } from './icone-categoria';
 import { rotuloEstoqueVenda } from './selo-estoque-venda';
 import {
@@ -55,6 +55,7 @@ function pecaDe(produto: Produto, sku: Produto['skus'][number]): Omit<ItemVenda,
     detalhe: sku.eixos?.length
       ? sku.eixos.map((e) => e.valor).join(' · ')
       : `${sku.tamanho} · ${sku.cor}`,
+    caracteristicas: caracteristicasDoSku(sku),
     precoCentavos: produto.preco_centavos,
     estoque: sku.estoque,
     estoqueMinimo: sku.estoque_minimo,
@@ -146,6 +147,8 @@ export function WizardCatalogo(props: {
   api: Api;
   aoFechar: () => void;
   aoEscolher: (peca: Omit<ItemVenda, 'qtd'>) => void;
+  /** D-V3: renderiza o mesmo assistente na página, sem Modal; escolher uma peça recomeça na categoria em vez de fechar. */
+  embutido?: boolean;
 }) {
   const [passo, setPasso] = useState<PassoCatalogo>('categoria');
   const [categoriaId, setCategoriaId] = useState<string | null>(null);
@@ -261,7 +264,14 @@ export function WizardCatalogo(props: {
       const sku = restantes[0];
       if (!sku) return;
       props.aoEscolher(pecaDe(produto, sku));
-      props.aoFechar();
+      if (props.embutido) {
+        setPasso('categoria');
+        setCategoriaId(null);
+        setProdutoId(null);
+        setEscolhas({});
+      } else {
+        props.aoFechar();
+      }
       return;
     }
     setEscolhas(novas);
@@ -283,8 +293,7 @@ export function WizardCatalogo(props: {
   const opcoesFiltradas =
     produto && slugAtual ? opcoesDoEixo(produto, escolhasAnteriores, slugAtual) : [];
 
-  return (
-    <Modal opened={props.aberto} onClose={props.aoFechar} title="Catálogo" size="md">
+  const corpo = (
       <Stack gap="md" data-wizard-catalogo={passo}>
         <Text fw={650}>{titulo}</Text>
         <ProgressoDoPasso indice={indice} total={totalPassos} />
@@ -363,12 +372,20 @@ export function WizardCatalogo(props: {
             })}
           </Stack>
         )}
-        <UnstyledButton onClick={voltar} mih={48} px="sm" style={{ alignSelf: 'flex-start' }}>
-          <Text c="dimmed" fw={600}>
-            {passo === 'categoria' ? 'Fechar' : 'Voltar'}
-          </Text>
-        </UnstyledButton>
+        {!(props.embutido && passo === 'categoria') && (
+          <UnstyledButton onClick={voltar} mih={48} px="sm" style={{ alignSelf: 'flex-start' }}>
+            <Text c="dimmed" fw={600}>
+              {passo === 'categoria' ? 'Fechar' : 'Voltar'}
+            </Text>
+          </UnstyledButton>
+        )}
       </Stack>
+  );
+
+  if (props.embutido) return props.aberto ? corpo : null;
+  return (
+    <Modal opened={props.aberto} onClose={props.aoFechar} title="Catálogo" size="md">
+      {corpo}
     </Modal>
   );
 }
