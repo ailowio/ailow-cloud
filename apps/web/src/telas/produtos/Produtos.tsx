@@ -23,6 +23,7 @@ import { Etiquetas } from './Etiquetas';
 import { type FiltrosProdutos, consultaDosFiltros, quantosFiltros } from './filtros-produtos';
 import { BarraProdutos, type VisaoProdutos, useVisaoProdutos } from './FiltrosProdutos';
 import { NovoProduto } from './NovoProduto';
+import { abaDaConsulta } from './rotulos';
 import { type SkuAberto, SkuFolha } from './SkuFolha';
 
 const SEM_PRODUTOS: Produto[] = [];
@@ -92,7 +93,8 @@ export function Produtos(props: { api: Api; perfil: Perfil; aoVoltar: () => void
 function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: () => void; aoEtiquetas: () => void }) {
   const [texto, setTexto] = useState(props.buscaInicial);
   const [busca, setBusca] = useState(props.buscaInicial);
-  const [aba, setAba] = useState<Aba>('todos');
+  const consulta = useLocation().search;
+  const [aba, setAba] = useState<Aba>(() => abaDaConsulta(consulta));
   // P02: filtros e visão ficam aqui em cima, para trocar Lista/Catálogo sem perder os filtros.
   const [filtros, setFiltros] = useState<FiltrosProdutos>({});
   const [visao, setVisao] = useVisaoProdutos();
