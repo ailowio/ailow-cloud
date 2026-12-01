@@ -127,14 +127,15 @@ async function tresColunasAlvos48(grade: Locator, esperados: number) {
 }
 
 for (const tema of ['dark', 'light'] as const) {
-  test(`Produtos (Dono, tema ${tema}): menu em ícones, 3 colunas, alvos ≥ 48 px, sem overflow nem rolagem de página; o pop-up também`, async ({ page }) => {
+  // D-P8 (PR08): 4 ações (a 4ª, Gerenciar produtos, cai na 2ª linha das 3 colunas).
+  test(`Produtos (Dono, tema ${tema}): menu em ícones com 4 ações, 3 colunas, alvos ≥ 48 px, sem overflow nem rolagem de página; o pop-up também`, async ({ page }) => {
     const api = await entrarComoDono(page);
     const m = await montarProduto(api, sufixoUnico());
     await abrirProdutos(page, tema);
     const grade = page.locator('[data-grade-acoes]').first();
     await expect(grade).toBeVisible();
-    await tresColunasAlvos48(grade, 3);
-    expect(await grade.locator('svg').count(), 'um ícone por ação').toBeGreaterThanOrEqual(3);
+    await tresColunasAlvos48(grade, 4);
+    expect(await grade.locator('svg').count(), 'um ícone por ação').toBeGreaterThanOrEqual(4);
     for (const nome of ['Novo produto', 'Etiquetas']) await expect(grade.getByRole('button', { name: nome })).toBeVisible();
     expect(await semSobra(page, '[data-grade-acoes]')).toEqual({ grade: 0, documento: 0, paginaRola: false, itens: 0, fora: 0 });
 

@@ -1,4 +1,4 @@
-import { ActionIcon, Alert, Box, Button, Stack, Text } from '@mantine/core';
+import { ActionIcon, Box, Button, Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import {
   DndContext,
   DragOverlay,
@@ -23,6 +23,8 @@ import { CSS } from '@dnd-kit/utilities';
 import {
   IconAlertTriangle,
   IconCash,
+  IconChevronDown,
+  IconChevronUp,
   IconClockHour4,
   IconGripVertical,
   IconSettings,
@@ -35,9 +37,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { AlertaEstoque, UsuarioPublico } from '@ailow/shared';
 import { modulosPara, ordenarModulos, type Modulo } from '../acesso/modulos';
 import type { Api } from '../api/endpoints';
-import { BlocoAcao, GradeModulos } from '../componentes';
+import { BlocoAcao, GradeModulos, SeloEstoque } from '../componentes';
 import { Moldura } from './Moldura';
-import { linhaDoAlerta, resumoDeRestantes, tituloDoAlerta } from './produtos/rotulos';
+import { resumoDeRestantes, tituloDoAlerta } from './produtos/rotulos';
 
 const ICONES: Record<Modulo['id'], React.ReactNode> = {
   vendas: <IconShoppingBag size={32} aria-hidden />,
@@ -85,6 +87,63 @@ function useAlertasDeEstoque(api: Api | undefined, dono: boolean): Alertas | nul
     };
   }, [api, dono]);
   return alertas;
+}
+
+/** PR06: uma linha estreita, recolhida por padrão; ao tocar abre os itens (nome, tamanho · cor, selo) e "Ver produtos". */
+function AvisoAbaixoDoMinimo(props: { alertas: Alertas; restantes: string | null; aoVerProdutos: () => void }) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <Box data-aviso-minimo className="ailow-cartao" style={{ borderColor: 'var(--mantine-color-red-6)' }}>
+      <UnstyledButton
+        w="100%"
+        mih={48}
+        px="md"
+        aria-expanded={aberto}
+        aria-controls="aviso-minimo-itens"
+        onClick={() => setAberto((a) => !a)}
+      >
+        <Group justify="space-between" wrap="nowrap" gap="xs">
+          <Group gap="xs" wrap="nowrap">
+            <IconAlertTriangle size={20} color="var(--mantine-color-red-6)" aria-hidden />
+            <Text fw={600} size="sm">
+              {tituloDoAlerta(props.alertas.total)}
+            </Text>
+          </Group>
+          {aberto ? <IconChevronUp size={20} aria-hidden /> : <IconChevronDown size={20} aria-hidden />}
+        </Group>
+      </UnstyledButton>
+      {aberto && (
+        <Stack id="aviso-minimo-itens" gap="sm" px="md" pb="md">
+          {props.alertas.itens.slice(0, ITENS_NO_AVISO).map((i) => (
+            <Group key={i.sku_id} justify="space-between" wrap="nowrap" gap="xs" align="flex-start">
+              <Box miw={0}>
+                <Text size="sm" fw={600} style={{ overflowWrap: 'anywhere' }}>
+                  {i.produto}
+                </Text>
+                <Text size="xs" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+                  {i.tamanho} · {i.cor}
+                </Text>
+              </Box>
+              <Stack gap={2} align="flex-end" style={{ flexShrink: 0 }}>
+                <SeloEstoque atual={i.estoque} minimo={i.estoque_minimo} />
+                <Text size="xs" c="dimmed">
+                  mínimo {i.estoque_minimo}
+                </Text>
+              </Stack>
+            </Group>
+          ))}
+          {props.restantes && (
+            <Text size="sm" fw={600}>
+              {props.restantes}
+            </Text>
+          )}
+          <Button h={48} color="red.9" onClick={props.aoVerProdutos}>
+            Ver produtos
+          </Button>
+        </Stack>
+      )}
+    </Box>
+  );
 }
 
 /**
@@ -176,6 +235,8 @@ export function Inicio(props: {
   usuario: UsuarioPublico;
   api?: Api;
   aoAbrir: (m: Modulo['id']) => void;
+  /** Atalho: Produtos já na aba "Abaixo do mínimo" (PR06). */
+  aoVerAbaixoDoMinimo?: () => void;
 }) {
   const base = useMemo(() => modulosPara(props.usuario.perfil), [props.usuario.perfil]);
   const [modulos, setModulos] = useState(base);
@@ -245,23 +306,11 @@ export function Inicio(props: {
     >
       <Stack gap="md">
         {alertas && total > 0 && (
-          <Alert color="red" icon={<IconAlertTriangle aria-hidden />} title={tituloDoAlerta(total)} role="alert">
-            <Stack gap="xs" align="flex-start">
-              {alertas.itens.slice(0, ITENS_NO_AVISO).map((i) => (
-                <Text key={i.sku_id} size="sm" style={{ overflowWrap: 'anywhere' }}>
-                  {linhaDoAlerta(i)}
-                </Text>
-              ))}
-              {restantes && (
-                <Text size="sm" fw={600}>
-                  {restantes}
-                </Text>
-              )}
-              <Button h={48} color="red.9" onClick={() => props.aoAbrir('produtos')}>
-                Ver produtos
-              </Button>
-            </Stack>
-          </Alert>
+          <AvisoAbaixoDoMinimo
+            alertas={alertas}
+            restantes={restantes}
+            aoVerProdutos={props.aoVerAbaixoDoMinimo ?? (() => props.aoAbrir('produtos'))}
+          />
         )}
         <DndContext
           sensors={sensors}

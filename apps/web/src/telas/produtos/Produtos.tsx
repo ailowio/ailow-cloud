@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Stack, Text, TextInput } from '@mantine/core';
-import { IconAlertTriangle, IconListDetails, IconPlus, IconQrcode, IconSearch } from '@tabler/icons-react';
+import { IconAlertTriangle, IconListDetails, IconPlus, IconQrcode, IconSearch, IconSettings } from '@tabler/icons-react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import type { Perfil, Produto } from '@ailow/shared';
 import { useSairDoAssistente, useVoltar } from '../../componentes/navegacao';
@@ -22,7 +22,9 @@ import { DetalheProduto } from './DetalheProduto';
 import { Etiquetas } from './Etiquetas';
 import { type FiltrosProdutos, consultaDosFiltros, quantosFiltros } from './filtros-produtos';
 import { BarraProdutos, type VisaoProdutos, useVisaoProdutos } from './FiltrosProdutos';
+import { GerenciarProdutos } from './GerenciarProdutos';
 import { NovoProduto } from './NovoProduto';
+import { abaDaConsulta } from './rotulos';
 import { type SkuAberto, SkuFolha } from './SkuFolha';
 
 const SEM_PRODUTOS: Produto[] = [];
@@ -48,6 +50,10 @@ export function Produtos(props: { api: Api; perfil: Perfil; aoVoltar: () => void
   const sair = useSairDoAssistente('/produtos');
   const [busca, setBusca] = useState('');
   const dono = props.perfil === 'dono';
+  const [visao] = useVisaoProdutos();
+  // PR09: com uma categoria do Catálogo aberta, a seta recua um nível (como o Voltar do sistema) em vez de sair.
+  const estado = useLocation().state as { catalogoCategoria?: string } | null;
+  const nivelCatalogo = visao === 'catalogo' && vista === 'lista' && estado?.catalogoCategoria !== undefined;
 
   if (vista === null || (vista !== 'lista' && !dono)) return <Navigate to="/produtos" replace />;
 
@@ -77,7 +83,10 @@ export function Produtos(props: { api: Api; perfil: Perfil; aoVoltar: () => void
   }
 
   return (
-    <Moldura titulo="Produtos" voltar={{ rotulo: 'Início', aoVoltar: props.aoVoltar }}>
+    <Moldura
+      titulo="Produtos"
+      voltar={nivelCatalogo ? { rotulo: 'Categorias', aoVoltar: () => navigate(-1) } : { rotulo: 'Início', aoVoltar: props.aoVoltar }}
+    >
       <Lista
         api={props.api}
         dono={dono}
@@ -92,13 +101,15 @@ export function Produtos(props: { api: Api; perfil: Perfil; aoVoltar: () => void
 function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: () => void; aoEtiquetas: () => void }) {
   const [texto, setTexto] = useState(props.buscaInicial);
   const [busca, setBusca] = useState(props.buscaInicial);
-  const [aba, setAba] = useState<Aba>('todos');
+  const consulta = useLocation().search;
+  const [aba, setAba] = useState<Aba>(() => abaDaConsulta(consulta));
   // P02: filtros e visão ficam aqui em cima, para trocar Lista/Catálogo sem perder os filtros.
   const [filtros, setFiltros] = useState<FiltrosProdutos>({});
   const [visao, setVisao] = useVisaoProdutos();
   // Folha aberta e contador que força a lista a buscar de novo depois de mexer no estoque.
   const [aberto, setAberto] = useState<SkuAberto | null>(null);
   const [rodada, setRodada] = useState(0);
+  const [gerenciando, setGerenciando] = useState(false);
 
   // Espera a pessoa parar de digitar para não chamar a API a cada letra.
   useEffect(() => {
@@ -117,7 +128,18 @@ function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: (
             aba === 'todos'
               ? { id: 'baixo', rotulo: 'Abaixo do mínimo', icone: <IconAlertTriangle size={32} stroke={1.75} />, aoTocar: () => setAba('baixo') }
               : { id: 'todos', rotulo: 'Todos os produtos', icone: <IconListDetails size={32} stroke={1.75} />, aoTocar: () => setAba('todos') },
+            // PR08 (D-P8): categorias, tamanhos, cores e eixos num lugar só.
+            { id: 'gerenciar', rotulo: 'Gerenciar produtos', icone: <IconSettings size={32} stroke={1.75} />, aoTocar: () => setGerenciando(true) },
           ]}
+        />
+      )}
+      {gerenciando && (
+        <GerenciarProdutos
+          api={props.api}
+          aoFechar={() => {
+            setGerenciando(false);
+            setRodada((r) => r + 1);
+          }}
         />
       )}
 
@@ -143,6 +165,7 @@ function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: (
             consulta={consultaDosFiltros(filtros)}
             filtrada={quantosFiltros(filtros) > 0}
             visao={visao}
+            categoriaFiltrada={filtros.categoria?.id ?? null}
             aoNovo={props.aoNovo}
           />
         </>
@@ -170,6 +193,7 @@ function ListaProdutos(props: {
   consulta: ConsultaProdutos;
   filtrada: boolean;
   visao: VisaoProdutos;
+  categoriaFiltrada: string | null;
   aoNovo: () => void;
 }) {
   // Lista inteira carregada uma vez (o servidor limita em 200); busca ampla e paginação no cliente.
@@ -218,6 +242,7 @@ function ListaProdutos(props: {
 
   // O pop-up fica sempre na mesma posição da árvore: trocar a lista por "Nada encontrado" não o desmonta.
   let conteudo: ReactNode;
+  let rodape: ReactNode = null;
   if (produtos.length === 0) {
     if (props.busca !== '') {
       conteudo = <EstadoVazio titulo="Nada encontrado" texto="Tente outro pedaço do nome, o código da peça ou o preço (ex.: 89,90)." />;
@@ -239,7 +264,8 @@ function ListaProdutos(props: {
     conteudo = (
       <Stack gap="sm">
         {props.visao === 'catalogo' ? (
-          <CatalogoProdutos produtos={produtos} aoAbrir={setAbertoId} />
+          // Catálogo agrupa por categoria: recebe a lista inteira filtrada (sem paginação).
+          <CatalogoProdutos produtos={filtrados} categoriaFiltrada={props.categoriaFiltrada} aoAbrir={setAbertoId} />
         ) : (
           produtos.map((p) => <CartaoProduto key={p.id} produto={p} dono={props.dono} aoAbrir={() => setAbertoId(p.id)} />)
         )}
@@ -248,14 +274,19 @@ function ListaProdutos(props: {
         {props.busca === '' && (
           <CarregarMais proximo={mais.proximo} carregando={mais.carregando} quantos={todos.length} aoTocar={mais.carregarMais} />
         )}
-        <Paginacao pagina={pag.pagina} totalPaginas={pag.totalPaginas} aoMudar={pag.irPara} />
       </Stack>
     );
+    // A paginação sticky fica FORA do Stack dos cartões, irmã dele no Stack da Lista: o sticky só desce/sobe dentro do pai,
+    // e com o pai começando abaixo da grade de ações (2 fileiras, PR08) + busca + filtros ele não alcançava o fim do <main>.
+    if (props.visao !== 'catalogo') {
+      rodape = <Paginacao pagina={pag.pagina} totalPaginas={pag.totalPaginas} aoMudar={pag.irPara} />;
+    }
   }
 
   return (
     <>
       {conteudo}
+      {rodape}
       {detalhe}
     </>
   );

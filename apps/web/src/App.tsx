@@ -20,6 +20,7 @@ import { Clientes } from './telas/clientes/Clientes';
 import { Configuracoes } from './telas/config/Configuracoes';
 import { Financeiro } from './telas/financeiro/Financeiro';
 import { Produtos } from './telas/produtos/Produtos';
+import { ROTA_ABAIXO_DO_MINIMO } from './telas/produtos/rotulos';
 import { Compras } from './telas/compras/Compras';
 import { Pessoas } from './telas/pessoas/Pessoas';
 import { Vendas } from './telas/vendas/Vendas';
@@ -314,7 +315,7 @@ function Logado(props: {
   return (
     <SessaoContexto.Provider value={sessaoUi}>
     <Routes>
-      <Route path="/" element={<Inicio usuario={props.usuario} api={props.api} aoAbrir={(m) => navigate(`/${m}`)} />} />
+      <Route path="/" element={<Inicio usuario={props.usuario} api={props.api} aoAbrir={(m) => navigate(`/${m}`)} aoVerAbaixoDoMinimo={() => navigate(ROTA_ABAIXO_DO_MINIMO)} />} />
       {modulosPara(props.usuario.perfil).map((m) => (
         <Route
           key={m.id}

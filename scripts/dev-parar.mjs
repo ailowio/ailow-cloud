@@ -5,7 +5,7 @@
  * Confere as portas 54329, 3000 e 5173 ao final.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync } from node:fs';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
