@@ -13,6 +13,13 @@ Sem migração nem OpenAPI novo.
 - Carrinho mostra **Tamanho: M · Cor: Vermelho** em cada item, inclusive no carrinho do "Refazer venda".
 - Seed Marcant (`seed-marcant-via-api.mjs --com-produtos`): nomes sem o sufixo "(est.)", que aparecia na venda e no WhatsApp; rodar de novo não duplica quem já tem o nome antigo. Os 6 produtos já semeados em produção mantêm o nome até serem renomeados (dado de produção: decisão do Pedro).
 
+### Vendas — Fechamento (nota de voz 01/12, Onda B)
+Sem migração nem OpenAPI novo.
+- Celular do cliente com máscara ao digitar, `(11) 91234-5678` (colar com +55, apagar no meio e cursor no lugar certo); a API continua recebendo só dígitos.
+- Desconto em uma linha: **Nenhum · % · R$**, com ícones.
+- Pagamento em seções (Cliente, Desconto, Pagamento): por padrão **uma forma leva o total** (Dinheiro, Pix, Débito, Crédito, com ícones); **Adicionar outra forma** divide em linhas forma + valor, com "Falta"/"Passou" e Finalizar só quando a soma fecha. Cada forma continua gerando 1 lançamento no Financeiro.
+- Prova de integração: refazer a venda (cancelar + venda nova) deixa o saldo do dia igual só à venda nova; a cancelada fica com entrada + estorno.
+
 ## [1.9.0] - 2026-11-24
 
 Financeiro visível nos assistentes (nota de voz 23/11, Onda 5 / F01+F02). Sem migração nem OpenAPI novo.
