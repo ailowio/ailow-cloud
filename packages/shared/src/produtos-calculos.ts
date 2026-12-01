@@ -20,6 +20,9 @@ export function precoSugeridoCentavos(custoCentavos: number, markupBps: number):
   return Math.floor((custoCentavos * (10_000 + markupBps) + 5_000) / 10_000);
 }
 
+/** Markup que o assistente de produto sugere quando a empresa não configurou o dela (0): 100% = preço 2× o custo. */
+export const MARKUP_PADRAO_BPS = 10_000;
+
 // ------------------------------------------------------------------ ordem dos tamanhos e busca por preço
 const ORDEM_DAS_LETRAS = ['PP', 'P', 'M', 'G', 'GG', 'XG', 'XGG', 'EG', 'EGG', 'U'];
 

@@ -23,7 +23,7 @@ import {
 import { PassoCores, PassoEixoExtra, PassoGrade, PassoTamanhos } from './PassosGrade';
 import { PassoCusto, PassoPreco } from './PassosValores';
 import { PORTES_DISPONIVEIS, mensagemProdutos, rotuloPorte } from './rotulos';
-import { bpsParaTexto, markupBpsDoPreco, percentualParaBps, precoPorMarkup } from './valores-produto';
+import { bpsParaTexto, markupBpsDoPreco, markupInicialBps, percentualParaBps, precoPorMarkup } from './valores-produto';
 
 type PassoFixo = 'categoria' | 'modelo' | 'atributos' | 'tamanhos' | 'cores' | 'grade' | 'custo' | 'preco' | 'estoque';
 type PassoEixo = `eixo:${string}`;
@@ -61,7 +61,7 @@ export function NovoProduto(props: { api: Api; aoTerminar: (codigoParaBuscar?: s
     ]);
     return {
       categorias: categorias.categorias.filter((c) => c.ativa),
-      markupBps: empresa.markup_bps,
+      markupBps: markupInicialBps(empresa.markup_bps),
       // ADR 017: só as opções ATIVAS da empresa aparecem para escolher (a configuração fica na engrenagem).
       tamanhos: opcoes.tamanhos.filter((t) => t.ativa).map((t) => t.nome),
       cores: opcoes.cores.filter((c) => c.ativa).map((c) => ({ nome: c.nome, amostra: c.amostra })),
