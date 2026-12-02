@@ -1,24 +1,30 @@
 import { useMemo, useState } from 'react';
-import { Button, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Box, Button, Group, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconPlus, IconSearch } from '@tabler/icons-react';
 import { useNavigate } from 'react-router';
 import { useSairDoAssistente, useVoltar } from '../../componentes/navegacao';
 import type { StatusPedido } from '@ailow/shared';
-import { linkPedidoWhatsApp, textoDoPedido } from '@ailow/shared/puro';
+import { linkPedidoWhatsApp, mascararCelular, textoDoPedido } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
 import { EstadoVazio, Valor } from '../../componentes';
 import { Paginacao, usePaginacao } from '../../componentes/Paginacao';
 import { filtrarPorBusca } from '../../lib/busca';
-import { hojeEmSaoPaulo } from '../../lib/datas';
+import { formatarData, hojeEmSaoPaulo } from '../../lib/datas';
 import { ITENS_POR_PAGINA, camposDoPedido } from '../../lib/campos-busca-listas';
 import { useTextoComEspera } from '../../lib/useBuscaNoServidor';
 import { useAcao } from '../config/comum';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
 import { NovoPedido } from './NovoPedido';
 import { ReceberPedido } from './ReceberPedido';
+import { SeloStatusPedido } from './SeloStatusPedido';
+import { formatarCnpj } from './formato-cnpj';
 import { ROTULO_STATUS, mensagemCompras } from './rotulos';
 
-type PedidoDaLista = Awaited<ReturnType<Api['pedidosCompra']>>['pedidos'][number];
+// itens_linhas/itens_pecas são aditivos da API (S33); o tipo do cliente (api/endpoints.ts, fora do módulo) ainda não os lista.
+type PedidoDaLista = Awaited<ReturnType<Api['pedidosCompra']>>['pedidos'][number] & {
+  itens_linhas?: number;
+  itens_pecas?: number;
+};
 const SEM_PEDIDOS: PedidoDaLista[] = [];
 
 /**
@@ -101,17 +107,55 @@ function Lista(props: { api: Api; aoNovo: () => void; aoAbrir: (id: string) => v
         <EstadoVazio titulo="Nenhum pedido encontrado" texto="Tente o número, parte do nome do fornecedor, o status ou o valor." />
       )}
       {pag.itens.map((p) => (
-        <UnstyledButton key={p.id} className="ailow-bloco" data-pedido mih={72} p="md" w="100%" onClick={() => props.aoAbrir(p.id)}>
-          <Text fw={650}>
-            Pedido {p.numero} · {ROTULO_STATUS[p.status]}
-          </Text>
-          <Text size="sm" c="dimmed">
-            {p.fornecedor_nome} · <Valor centavos={p.total_centavos} />
-          </Text>
-        </UnstyledButton>
+        <CartaoPedido key={p.id} p={p} aoAbrir={props.aoAbrir} />
       ))}
       <Paginacao pagina={pag.pagina} totalPaginas={pag.totalPaginas} aoMudar={pag.irPara} />
     </Stack>
+  );
+}
+
+const quebra = { overflowWrap: 'anywhere' } as const;
+const dia = (iso: string) => formatarData(hojeEmSaoPaulo(new Date(iso)));
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
+/** S33 · D8: card do pedido (nº em destaque, fornecedor, data, itens, total e selo de status). */
+function CartaoPedido({ p, aoAbrir }: { p: PedidoDaLista; aoAbrir: (id: string) => void }) {
+  const itens =
+    p.itens_linhas !== undefined && p.itens_pecas !== undefined
+      ? `${plural(p.itens_linhas, 'item', 'itens')} · ${plural(p.itens_pecas, 'peça', 'peças')}`
+      : null;
+  return (
+    <UnstyledButton
+      className="ailow-bloco"
+      data-pedido
+      mih={72}
+      p="md"
+      w="100%"
+      // O nome acessível mantém "Pedido N · " (quem navega por leitor de tela e os testes de fluxo procuram assim).
+      aria-label={`Pedido ${p.numero} · ${ROTULO_STATUS[p.status]} · ${p.fornecedor_nome}`}
+      onClick={() => aoAbrir(p.id)}
+    >
+      <Stack gap={6}>
+        <Group justify="space-between" align="flex-start" wrap="nowrap" gap="sm">
+          <Text fw={700} fz="xl" data-pedido-numero>
+            Pedido {p.numero}
+          </Text>
+          <SeloStatusPedido status={p.status} />
+        </Group>
+        <Text fw={600} data-pedido-fornecedor style={quebra}>
+          {p.fornecedor_nome}
+        </Text>
+        <Group justify="space-between" align="flex-end" wrap="nowrap" gap="sm">
+          <Text size="sm" c="dimmed" data-pedido-itens style={quebra}>
+            {dia(p.criado_em)}
+            {itens ? ` · ${itens}` : ''}
+          </Text>
+          <Text fw={700} fz="lg" data-pedido-total style={{ flexShrink: 0 }}>
+            <Valor centavos={p.total_centavos} />
+          </Text>
+        </Group>
+      </Stack>
+    </UnstyledButton>
   );
 }
 
@@ -158,17 +202,48 @@ function FichaPedido(props: { api: Api; id: string; aoVoltar: () => void; aoMuda
       <Button h={48} variant="default" onClick={props.aoVoltar}>
         Voltar aos pedidos
       </Button>
-      <Text fw={700} fz="lg">
-        Pedido {ped.numero} · {ROTULO_STATUS[ped.status as StatusPedido]}
-      </Text>
-      <Text>
-        {ped.fornecedor.nome} · <Valor centavos={ped.total_centavos} destaque />
-      </Text>
-      {ped.itens.map((i) => (
-        <Text key={i.sku_id} size="sm">
-          {i.quantidade}× {i.codigo} · {i.cor} · <Valor centavos={i.custo_unitario_centavos * i.quantidade} />
+      <Group justify="space-between" align="flex-start" wrap="nowrap">
+        <Text fw={700} fz="xl" data-ficha-pedido={ped.numero}>
+          Pedido {ped.numero}
         </Text>
-      ))}
+        <SeloStatusPedido status={ped.status as StatusPedido} />
+      </Group>
+      <Stack gap={2}>
+        <Text fw={600} style={quebra}>
+          {ped.fornecedor.nome}
+        </Text>
+        <Text c="dimmed" fz="sm" style={quebra}>
+          {mascararCelular(ped.fornecedor.whatsapp)}
+          {ped.fornecedor.cnpj ? ` · CNPJ ${formatarCnpj(ped.fornecedor.cnpj)}` : ''}
+        </Text>
+        <Text c="dimmed" fz="sm">
+          Criado em {dia(ped.criado_em)}
+          {ped.enviado_em ? ` · enviado em ${dia(ped.enviado_em)}` : ''}
+          {ped.recebido_em ? ` · recebido em ${dia(ped.recebido_em)}` : ''}
+        </Text>
+      </Stack>
+
+      <Box className="ailow-cartao" data-itens-pedido="">
+        {ped.itens.map((i) => (
+          <Box key={i.sku_id} p="sm" style={{ borderBottom: '1px solid var(--ailow-borda)' }} data-item-pedido={i.codigo}>
+            <Text fw={600} style={quebra}>
+              {i.nome}
+            </Text>
+            <Text c="dimmed" fz="sm" style={quebra}>
+              {i.cor} · {i.tamanho} · {i.codigo}
+            </Text>
+            <Text fz="sm" style={quebra}>
+              {i.quantidade} × <Valor centavos={i.custo_unitario_centavos} />
+            </Text>
+            <Text fz="sm" fw={600}>
+              Subtotal <Valor centavos={i.custo_unitario_centavos * i.quantidade} />
+            </Text>
+          </Box>
+        ))}
+      </Box>
+      <Text fz="xl" fw={700} data-total-pedido="">
+        Total <Valor centavos={ped.total_centavos} destaque />
+      </Text>
       {ped.status === 'rascunho' && (
         <Button h={48} loading={pendente} disabled={pendente} onClick={() => void enviar()}>
           Enviar pelo WhatsApp

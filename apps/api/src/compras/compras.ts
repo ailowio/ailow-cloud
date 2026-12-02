@@ -327,13 +327,18 @@ export async function listarPedidos(
     criado_em: string;
     enviado_em: string | null;
     recebido_em: string | null;
+    itens_linhas: number;
+    itens_pecas: number;
   }[];
 }> {
   const r = await c.query(
     `SELECT p.id, p.numero, p.status, p.total_centavos, f.nome AS fornecedor_nome,
-            p.criado_em, p.enviado_em, p.recebido_em
+            p.criado_em, p.enviado_em, p.recebido_em,
+            coalesce(i.linhas, 0)::int AS itens_linhas, coalesce(i.pecas, 0)::int AS itens_pecas
        FROM pedidos_compra p
        JOIN fornecedores f ON f.empresa_id = p.empresa_id AND f.id = p.fornecedor_id
+       LEFT JOIN (SELECT pedido_id, count(*) AS linhas, sum(quantidade) AS pecas
+                    FROM itens_pedido_compra GROUP BY pedido_id) i ON i.pedido_id = p.id
       WHERE ($1::text IS NULL OR p.status = $1)
       ORDER BY p.numero DESC`,
     [status ?? null],
@@ -348,7 +353,11 @@ export async function listarPedidos(
       criado_em: Date;
       enviado_em: Date | null;
       recebido_em: Date | null;
+      itens_linhas: number;
+      itens_pecas: number;
     }[]).map((p) => ({
+      itens_linhas: p.itens_linhas,
+      itens_pecas: p.itens_pecas,
       id: p.id,
       numero: p.numero,
       status: p.status,

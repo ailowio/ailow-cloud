@@ -147,6 +147,9 @@ export const pedidosResponseSchema = z.object({
       criado_em: z.string(),
       enviado_em: z.string().nullable(),
       recebido_em: z.string().nullable(),
+      // S33 · D8 (aditivos): linhas do pedido e soma das peças, para o card da lista.
+      itens_linhas: z.number().int().optional(),
+      itens_pecas: z.number().int().optional(),
     }),
   ),
 });
