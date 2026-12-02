@@ -13,6 +13,8 @@ import {
   type Lancamento,
   estornoVendaResponseSchema,
   lancamentoIdParamsSchema,
+  origemContaSchema,
+  type OrigemConta,
   origemIdParamsSchema,
   pagarEntradaSchema,
   relatorioQuerySchema,
@@ -229,6 +231,132 @@ export async function registrarRotasFinanceiro(app: FastifyInstance, deps: Deps,
       },
     },
     async (request) => contasEmAberto(sessaoDe(request), 'entrada'),
+  );
+
+  // S21 · E2/E3: detalhe do que originou a parcela. Só LEITURA das tabelas de Compras e Vendas, dentro do
+  // `withEmpresa` (RLS força a empresa: id de outra empresa não existe aqui ⇒ 404). Nada é gravado.
+  const iso = (d: Date | null) => (d ? d.toISOString() : null);
+  async function origemDaConta(s: ReturnType<typeof sessaoDe>, id: string): Promise<OrigemConta | null> {
+    return withEmpresa(pool, s.empresaId, async (c) => {
+      const l = await c.query(`SELECT ${COLUNAS} FROM lancamentos WHERE id = $1`, [id]);
+      const linha = l.rows[0] as LinhaBanco | undefined;
+      if (!linha) return null;
+      const conta = {
+        id: linha.id,
+        tipo: linha.tipo,
+        descricao: linha.descricao,
+        categoria: linha.categoria,
+        valor_centavos: linha.valor_centavos,
+        forma_pagamento: linha.forma_pagamento,
+        vencimento: linha.vencimento,
+        status: linha.status,
+      };
+      const base = { tipo: 'manual' as const, conta, compra: null, venda: null };
+
+      if (linha.origem_tipo === 'compra' && linha.origem_id) {
+        const p = await c.query(
+          `SELECT p.id, p.numero, p.status, p.total_centavos, p.criado_em, p.recebido_em, f.nome AS fornecedor_nome
+             FROM pedidos_compra p
+             JOIN fornecedores f ON f.empresa_id = p.empresa_id AND f.id = p.fornecedor_id
+            WHERE p.id = $1`,
+          [linha.origem_id],
+        );
+        const ped = p.rows[0];
+        if (!ped) return base;
+        const itens = await c.query(
+          `SELECT produto_nome, codigo, cor, tamanho, quantidade,
+                  custo_unitario_centavos AS valor_unitario_centavos,
+                  quantidade * custo_unitario_centavos AS subtotal_centavos
+             FROM itens_pedido_compra WHERE pedido_id = $1
+            ORDER BY produto_nome, cor, tamanho, codigo`,
+          [ped.id],
+        );
+        const parcelas = await c.query(
+          `SELECT pp.ordem + 1 AS numero, pp.vencimento::text AS vencimento, pp.valor_centavos,
+                  l.status, l.forma_pagamento, (pp.lancamento_id = $2) AS atual
+             FROM parcelas_pedido_compra pp
+             JOIN lancamentos l ON l.empresa_id = pp.empresa_id AND l.id = pp.lancamento_id
+            WHERE pp.pedido_id = $1
+            ORDER BY pp.ordem`,
+          [ped.id, id],
+        );
+        return {
+          ...base,
+          tipo: 'compra',
+          compra: {
+            pedido_id: ped.id,
+            numero: ped.numero,
+            status: ped.status,
+            fornecedor_nome: ped.fornecedor_nome,
+            criado_em: iso(ped.criado_em) as string,
+            recebido_em: iso(ped.recebido_em),
+            total_centavos: ped.total_centavos,
+            itens: itens.rows,
+            parcelas: parcelas.rows,
+          },
+        };
+      }
+
+      if (linha.origem_tipo === 'venda' && linha.origem_id) {
+        const v = await c.query(
+          `SELECT v.id, v.numero, v.status, v.subtotal_centavos, v.desconto_centavos, v.total_centavos, v.criado_em,
+                  cl.nome AS cliente_nome
+             FROM vendas v
+             LEFT JOIN clientes cl ON cl.empresa_id = v.empresa_id AND cl.id = v.cliente_id
+            WHERE v.id = $1`,
+          [linha.origem_id],
+        );
+        const ven = v.rows[0];
+        if (!ven) return base;
+        const itens = await c.query(
+          `SELECT produto_nome, codigo, cor, tamanho, quantidade,
+                  preco_unitario_centavos AS valor_unitario_centavos,
+                  quantidade * preco_unitario_centavos AS subtotal_centavos
+             FROM itens_venda WHERE venda_id = $1
+            ORDER BY produto_nome, cor, tamanho, codigo`,
+          [ven.id],
+        );
+        const pagamentos = await c.query(
+          'SELECT forma, valor_centavos FROM pagamentos_venda WHERE venda_id = $1 ORDER BY ordem',
+          [ven.id],
+        );
+        return {
+          ...base,
+          tipo: 'venda',
+          venda: {
+            venda_id: ven.id,
+            numero: ven.numero,
+            status: ven.status,
+            cliente_nome: ven.cliente_nome,
+            criado_em: iso(ven.criado_em) as string,
+            subtotal_centavos: ven.subtotal_centavos,
+            desconto_centavos: ven.desconto_centavos,
+            total_centavos: ven.total_centavos,
+            itens: itens.rows,
+            pagamentos: pagamentos.rows,
+          },
+        };
+      }
+      return base;
+    });
+  }
+
+  rotas.get(
+    '/financeiro/lancamentos/:id/origem',
+    {
+      preValidation: soDono,
+      schema: {
+        tags: ['financeiro'],
+        summary: 'Detalhe do que originou uma conta: pedido de compra, venda ou a própria conta manual (Dono)',
+        security: sessaoCookie,
+        params: lancamentoIdParamsSchema,
+        response: { 200: origemContaSchema, 400: erroSchema, 404: erroSchema, ...erros },
+      },
+    },
+    async (request, reply) => {
+      const o = await origemDaConta(sessaoDe(request), request.params.id);
+      return o ?? naoEncontrado(reply);
+    },
   );
 
   rotas.post(

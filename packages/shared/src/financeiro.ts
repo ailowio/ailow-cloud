@@ -162,6 +162,69 @@ export const contasAPagarResponseSchema = z.object({
 // Contas a receber (ADR 015): mesmo formato, só com as ENTRADAS em aberto.
 export const contasAReceberResponseSchema = contasAPagarResponseSchema;
 
+// S21 · E2/E3: detalhe do que originou uma parcela (leitura). `tipo` diz qual dos blocos vem preenchido:
+// compra ⇒ `compra`; venda ⇒ `venda`; despesa/receita/estorno ⇒ só `conta` (a própria conta).
+const itemOrigemSchema = z.object({
+  produto_nome: z.string(),
+  codigo: z.string(),
+  cor: z.string(),
+  tamanho: z.string(),
+  quantidade: z.number().int(),
+  valor_unitario_centavos: z.number().int(),
+  subtotal_centavos: z.number().int(),
+});
+export const origemContaSchema = z.object({
+  tipo: z.enum(['compra', 'venda', 'manual']),
+  conta: z.object({
+    id: z.uuid(),
+    tipo: tipoLancamentoSchema,
+    descricao: z.string().nullable(),
+    categoria: z.string().nullable(),
+    valor_centavos: z.number().int(),
+    forma_pagamento: formaPagamentoSchema.nullable(),
+    vencimento: dataSchema,
+    status: statusLancamentoSchema,
+  }),
+  compra: z
+    .object({
+      pedido_id: z.uuid(),
+      numero: z.number().int(),
+      status: z.string(),
+      fornecedor_nome: z.string(),
+      criado_em: z.iso.datetime(),
+      recebido_em: z.iso.datetime().nullable(),
+      total_centavos: z.number().int(),
+      itens: z.array(itemOrigemSchema),
+      parcelas: z.array(
+        z.object({
+          numero: z.number().int(),
+          vencimento: dataSchema,
+          valor_centavos: z.number().int(),
+          status: statusLancamentoSchema,
+          forma_pagamento: formaPagamentoSchema.nullable(),
+          // true = a parcela em que a pessoa tocou.
+          atual: z.boolean(),
+        }),
+      ),
+    })
+    .nullable(),
+  venda: z
+    .object({
+      venda_id: z.uuid(),
+      numero: z.number().int(),
+      status: z.string(),
+      cliente_nome: z.string().nullable(),
+      criado_em: z.iso.datetime(),
+      subtotal_centavos: z.number().int(),
+      desconto_centavos: z.number().int(),
+      total_centavos: z.number().int(),
+      itens: z.array(itemOrigemSchema),
+      pagamentos: z.array(z.object({ forma: formaPagamentoSchema, valor_centavos: z.number().int() })),
+    })
+    .nullable(),
+});
+export type OrigemConta = z.infer<typeof origemContaSchema>;
+
 // Relatório (RF-FIN-05) e extrato do dia.
 export const relatorioQuerySchema = z.object({
   periodo: z.enum(['dia', 'mes']),

@@ -41,7 +41,14 @@ export function rotuloParcelaDaConta(c: CamposDaConta): string | null {
   return c.parcela_numero != null && c.parcelas_total != null ? `parcela ${c.parcela_numero}/${c.parcelas_total}` : null;
 }
 
-const ROTULOS_SITUACAO: Record<SituacaoConta, string> = {
+/** S21: situação de uma parcela/conta no detalhe, na voz de quem lê (a conta paga é "Paga"; estornada, "Cancelada"). */
+export function rotuloStatusConta(status: Lancamento['status'], tipo: Lancamento['tipo']): string {
+  if (status === 'estornado') return 'Cancelada';
+  if (status === 'pago') return tipo === 'entrada' ? 'Recebida' : 'Paga';
+  return 'Em aberto';
+}
+
+const ROTULOS_SITUACAO:Record<SituacaoConta, string> = {
   vencida: 'Vencidas',
   hoje: 'Vencem hoje',
   proximos_7_dias: 'Próximos 7 dias',
