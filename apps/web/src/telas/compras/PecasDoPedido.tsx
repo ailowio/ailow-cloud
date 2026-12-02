@@ -12,7 +12,7 @@ import { useBuscaNoServidor, useTextoComEspera } from '../../lib/useBuscaNoServi
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
 import { camposDoProduto } from '../produtos/busca-produto';
 import { amostraDaCor } from '../produtos/grade';
-import { BarraCarrinho } from '../vendas/BarraCarrinho';
+import { BarraCarrinho, type RotulosBarraCarrinho } from '../vendas/BarraCarrinho';
 import { CartaoPecaVenda, type PecaDoCard } from '../vendas/CartaoPecaVenda';
 import { CatalogoPedido } from './CatalogoPedido';
 import type { LinhaPedido } from './pedido-passos';
@@ -24,6 +24,11 @@ import {
   totalDasLinhasCentavos,
 } from './pedido-pecas';
 
+/** A barra é a da venda; o leitor de tela tem de dizer "pedido", não "venda". */
+const ROTULOS_BARRA_PEDIDO: RotulosBarraCarrinho = {
+  regiao: 'Carrinho do pedido',
+  botao: (n) => `Pedido com ${n} ${n === 1 ? 'item' : 'itens'}. Abrir resumo.`,
+};
 const SEM_PRODUTOS: Produto[] = [];
 /** Peças por página na Lista; as mesmas opções da Nova venda. */
 const POR_PAGINA_OPCOES = [5, 10, 20] as const;
@@ -76,6 +81,7 @@ export function PecasDoPedido(props: { api: Api; linhas: LinhaPedido[]; aoMudar:
         quantidade={quantidadeDeItens(props.linhas)}
         totalCentavos={totalDasLinhasCentavos(props.linhas)}
         aoAbrir={() => setResumo(true)}
+        rotulos={ROTULOS_BARRA_PEDIDO}
       />
     </Box>
   );
