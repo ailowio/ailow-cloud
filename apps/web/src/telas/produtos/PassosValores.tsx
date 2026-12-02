@@ -68,8 +68,12 @@ function CustosPorVariacao(props: {
   return (
     <Stack gap="sm" data-custos-variacao>
       <Button
-        h={48}
+        h="auto"
+        mih={48}
+        py={8}
         variant={aberto ? 'filled' : 'default'}
+        // O rótulo é longo: quebra em 2 linhas em vez de estourar a 360 px (S14 · B1).
+        styles={{ label: { whiteSpace: 'normal', textAlign: 'center' } }}
         aria-expanded={aberto}
         onClick={() => setAberto(!aberto)}
         rightSection={aberto ? <IconChevronUp size={18} aria-hidden /> : <IconChevronDown size={18} aria-hidden />}
@@ -79,7 +83,7 @@ function CustosPorVariacao(props: {
       {aberto && (
         <Stack gap="sm">
           <Text size="sm" c="dimmed">
-            Deixe em branco para usar o custo geral. Preço e markup continuam calculados sobre o custo geral.
+            Deixe em branco para usar o custo geral{props.geral === null ? '' : ` (${mascaraCentavos(props.geral)})`}. Preço e markup continuam calculados sobre o custo geral.
           </Text>
           {(opcoes.tamanhos.length > 1 || opcoes.cores.length > 1) && (
             <Stack gap="xs">
@@ -111,7 +115,7 @@ function CustosPorVariacao(props: {
               key={c.chave}
               opcional
               label={`Custo ${rotuloVariacao(c)}`}
-              placeholder={props.geral === null ? 'usa o geral' : `usa o geral (${mascaraCentavos(props.geral)})`}
+              placeholder="= geral"
               valor={props.custos[c.chave] ?? null}
               aoMudar={(v) => props.aoMudar(c.chave, v)}
             />
