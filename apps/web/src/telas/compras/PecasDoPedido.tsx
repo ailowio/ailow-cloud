@@ -109,20 +109,20 @@ export function PecasDoPedido(props: { api: Api; linhas: LinhaPedido[]; aoMudar:
         onChange={(v) => setVisao(v === 'lista' ? 'lista' : 'catalogo')}
         data={[
           {
-            value: 'lista',
-            label: (
-              <Group gap={8} justify="center" wrap="nowrap">
-                <IconList size={18} stroke={1.75} aria-hidden />
-                <span>Lista</span>
-              </Group>
-            ),
-          },
-          {
             value: 'catalogo',
             label: (
               <Group gap={8} justify="center" wrap="nowrap">
                 <IconLayoutGrid size={18} stroke={1.75} aria-hidden />
                 <span>Catálogo</span>
+              </Group>
+            ),
+          },
+          {
+            value: 'lista',
+            label: (
+              <Group gap={8} justify="center" wrap="nowrap">
+                <IconList size={18} stroke={1.75} aria-hidden />
+                <span>Lista</span>
               </Group>
             ),
           },

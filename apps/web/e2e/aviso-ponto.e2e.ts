@@ -43,7 +43,11 @@ async function medir(page: Page, aviso: string) {
     }
     const b = botao.getBoundingClientRect();
     return {
-      contraste: ((l1 ?? 0) + 0.05) / ((l2 ?? 0) + 0.05),
+      // SU2: o selo mostra "!" (não número) e o conteúdo é decorativo para leitor de tela (aria-hidden).
+      textoSelo: selo.textContent?.trim() ?? '',
+      decorativo: !!selo.querySelector('[aria-hidden="true"]'),
+      fonte: parseFloat(est.fontSize),
+      contraste:((l1 ?? 0) + 0.05) / ((l2 ?? 0) + 0.05),
       selo: { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width },
       botao: { l: b.left, r: b.right },
       janela: { w: document.documentElement.clientWidth },
@@ -83,6 +87,9 @@ for (const tema of ['dark', 'light'] as const) {
       await expect(grupo.getByRole('button', { name: 'Pessoas' })).toBeVisible();
       const m1 = await medir(page, 'bater_entrada');
       expect(m1, 'selo medido').not.toBeNull();
+      expect(m1?.textoSelo, 'SU2: selo mostra exclamação').toBe('!');
+      expect(m1?.decorativo, 'SU2: "!" fica fora do nome acessível').toBe(true);
+      expect(m1?.fonte, 'SU2: "!" legível').toBeGreaterThanOrEqual(11);
       expect(m1?.contraste, 'contraste do texto do selo (AA ≥ 4,5)').toBeGreaterThanOrEqual(4.5);
       expect(m1?.lateral, 'sem rolagem lateral').toBe(false);
       expect(m1?.cortes, 'selo cortado por um ancestral').toEqual([]);
@@ -90,6 +97,8 @@ for (const tema of ['dark', 'light'] as const) {
       expect(m1?.selo.r).toBeLessThanOrEqual(m1?.janela.w ?? 0);
       expect(m1?.iconeCoberto, 'selo cobrindo o ícone').toBe(false);
       await page.screenshot({ path: `D:/apps/_scratch/aprimoramento-geral/shots/S27/inicio-entrada-${tema}.png` });
+      // SU2: recorte do selo para conferir o "!" a olho (a captura inteira é pequena demais).
+      await page.locator('[data-aviso-ponto="bater_entrada"]').screenshot({ path: `D:/apps/_scratch/aprimoramento-geral/shots/SU2/selo-${tema}.png`, scale: 'device' });
 
       // Tela de Pessoas: texto do aviso + botão de bater em destaque.
       await grupo.getByRole('button', { name: 'Pessoas' }).click();
@@ -133,6 +142,7 @@ for (const tema of ['dark', 'light'] as const) {
       const grupoSaida = p2.getByRole('group', { name: ROTULO_SAIDA });
       await expect(grupoSaida).toBeVisible();
       const m2 = await medir(p2, 'marcar_saida');
+      expect(m2?.textoSelo, 'SU2: selo de saída mostra exclamação').toBe('!');
       expect(m2?.contraste).toBeGreaterThanOrEqual(4.5);
       expect(m2?.cortes).toEqual([]);
       expect(m2?.lateral).toBe(false);
