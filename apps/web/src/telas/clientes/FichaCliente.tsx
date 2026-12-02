@@ -3,12 +3,13 @@ import { Badge, Button, Stack, Text } from '@mantine/core';
 import { Modal } from '../../componentes/navegacao';
 import { IconBrandWhatsapp, IconPencil } from '@tabler/icons-react';
 import { formatarData, hojeEmSaoPaulo } from '../../lib/datas';
-import type { Cliente } from '@ailow/shared';
+import type { ClienteFicha as Cliente } from '@ailow/shared';
 import { linkWhatsApp, mascararCelular } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
 import { fecharModal, useAcao } from '../config/comum';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
 import { ComprasDoCliente } from './ComprasDoCliente';
+import { enderecoEmLinhas, extrasDaFicha, extrasParaApi, formatarCpf } from './cliente-extras';
 import { FormCliente } from './FormCliente';
 import { linhaDoAviso, mensagemClientes } from './rotulos';
 
@@ -73,10 +74,11 @@ function Conteudo(props: { api: Api; dono: boolean; cliente: Cliente; aoMudar: (
           Corrigir dados
         </Text>
         <FormCliente
-          inicial={{ nome: c.nome, celular: c.celular }}
+          api={props.api}
+          inicial={{ nome: c.nome, celular: c.celular, ...extrasDaFicha(c) }}
           rotuloSalvar="Salvar correção"
           sucesso="Dados corrigidos"
-          salvar={(d) => props.api.editarCliente(c.id, { nome: d.nome, celular: d.celular })}
+          salvar={(d) => props.api.editarCliente(c.id, { nome: d.nome, celular: d.celular, ...extrasParaApi(d, 'editar') })}
           aoSalvo={() => {
             setEditando(false);
             props.aoMudar();
@@ -106,6 +108,8 @@ function Conteudo(props: { api: Api; dono: boolean; cliente: Cliente; aoMudar: (
         </Text>
       </Stack>
 
+      <DadosExtras cliente={c} />
+
       <Stack gap="xs">
         <Button
           component="a"
@@ -131,6 +135,25 @@ function Conteudo(props: { api: Api; dono: boolean; cliente: Cliente; aoMudar: (
   );
 }
 
+/** CPF, aniversário e endereço (S09): só aparece o que foi informado; sem nenhum, a seção some. */
+function DadosExtras({ cliente: c }: { cliente: Cliente }) {
+  const endereco = enderecoEmLinhas(c);
+  if (c.cpf === null && c.nascimento === null && endereco.length === 0) return null;
+  return (
+    <Stack gap={4} className="ailow-cartao" p="md">
+      {c.cpf !== null && (
+        <Text style={{ fontVariantNumeric: 'tabular-nums' }}>CPF {formatarCpf(c.cpf)}</Text>
+      )}
+      {c.nascimento !== null && <Text>Aniversário {formatarData(c.nascimento)}</Text>}
+      {endereco.map((linha) => (
+        <Text key={linha} style={{ overflowWrap: 'anywhere' }}>
+          {linha}
+        </Text>
+      ))}
+    </Stack>
+  );
+}
+
 function Aviso(props: { api: Api; cliente: Cliente; aoAvisar: () => void }) {
   const { pendente, rodar } = useAcao(mensagemClientes);
   const avisado = props.cliente.aviso_lgpd_em !== null;
@@ -147,7 +170,9 @@ function Aviso(props: { api: Api; cliente: Cliente; aoAvisar: () => void }) {
       <Text style={{ overflowWrap: 'anywhere' }}>{linhaDoAviso(props.cliente.aviso_lgpd_em)}</Text>
       {!avisado && (
         <Text c="dimmed" size="sm">
-          Avise o cliente que o número serve para falar da compra e das novidades da loja e toque no botão abaixo.
+          Avise o cliente que o número serve para falar da compra e das novidades da loja. Se guardar CPF, aniversário ou
+          endereço, avise também: o CPF é para a nota fiscal e o aniversário e o endereço, para campanhas e ofertas. Depois
+          toque no botão abaixo.
         </Text>
       )}
       {!avisado && (
