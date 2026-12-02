@@ -3,7 +3,7 @@ import { runner } from 'node-pg-migrate';
 import pg from 'pg';
 import { afterAll, describe, expect, it } from 'vitest';
 
-// S07 / ADR 021 / OPS-11: a migração 20261202120000 desce (uma etapa) e sobe de novo; o efeito é conferido no catálogo,
+// S07 / ADR 021 / OPS-11: a migração 20261202150000 desce (uma etapa) e sobe de novo; o efeito é conferido no catálogo,
 // e as travas do banco (CHECKs, GRANT de coluna) são exercitadas com o papel de runtime.
 const COLUNAS = ['cpf', 'nascimento', 'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade', 'uf'];
 

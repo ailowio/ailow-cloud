@@ -13,7 +13,7 @@ O cadastro guarda hoje nome e celular (ADR 007). O Pedro pediu cinco dados na fi
 
 ## Decisão
 
-1. **Colunas novas, todas `NULL`** em `clientes` (migração `20261202120000`, só expand, linhas atuais intactas): `cpf` (CHECK 11 dígitos), `nascimento date`, `cep` (CHECK 8 dígitos), `logradouro`, `numero`, `complemento`, `bairro`, `cidade` (texto, 1 a 100/20/60/60/60 caracteres depois do `btrim`) e `uf` (CHECK 2 letras maiúsculas). Endereço em **colunas**, não em JSON.
+1. **Colunas novas, todas `NULL`** em `clientes` (migração `20261202150000`, só expand, linhas atuais intactas): `cpf` (CHECK 11 dígitos), `nascimento date`, `cep` (CHECK 8 dígitos), `logradouro`, `numero`, `complemento`, `bairro`, `cidade` (texto, 1 a 100/20/60/60/60 caracteres depois do `btrim`) e `uf` (CHECK 2 letras maiúsculas). Endereço em **colunas**, não em JSON.
 2. **CPF guardado como o celular (D-G2):** só dígitos, em texto, sem criptografia na aplicação; proteção por RLS forçada por empresa (ADR 002) e por `GRANT` de coluna (INSERT é da tabela, UPDATE por coluna; nenhum `DELETE` novo). O banco só confere o formato; o **dígito verificador** é validado em `packages/shared` (função pura `normalizarCpf`: aceita com ou sem máscara, recusa 11 dígitos iguais, devolve só dígitos).
 3. **Aniversário:** `AAAA-MM-DD`; "não futuro" (em relação ao dia no fuso America/Sao_Paulo) e "a partir de 1900-01-01" são validados no Zod, porque um `CHECK` com `now()` é volátil e não é aceito pelo Postgres. O banco só garante que é uma data. **Consequência:** quem escreve direto no banco pode gravar data futura; a única porta de escrita do app é a API.
 4. **UF:** as 27 siglas validadas no Zod (lista `UFS`); o banco confere só o formato.
