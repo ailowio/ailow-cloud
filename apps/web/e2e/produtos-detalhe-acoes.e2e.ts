@@ -50,6 +50,7 @@ async function abrirDetalhe(page: Page, nome: string, tema: 'dark' | 'light'): P
   await page.addInitScript((t) => localStorage.setItem('mantine-color-scheme-value', t), tema);
   await abrirInicio(page);
   await page.getByRole('button', { name: 'Produtos' }).first().click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
   await page.getByLabel('Buscar produto').fill(nome);
   await page.locator('.ailow-cartao', { hasText: nome }).first().click();
   const dialogo = page.getByRole('dialog', { name: 'Produto', exact: true });

@@ -43,6 +43,7 @@ for (const tela of ['Produtos', 'Etiquetas'] as const) {
     const nome = await criarUltimoDaFila(api, letras);
     await abrirInicio(page);
     await page.getByRole('button', { name: 'Produtos' }).first().click();
+    if (tela === 'Produtos') await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
     if (tela === 'Etiquetas') await page.getByRole('button', { name: 'Etiquetas' }).click();
     const cartoes = page.locator('.ailow-cartao');
     await expect(cartoes.first()).toBeVisible();
@@ -77,6 +78,7 @@ test('Produtos: se a consulta ao servidor falhar, a lista já carregada continua
   await page.route('**/produtos?q=*', (rota) => rota.abort('failed'));
   await abrirInicio(page);
   await page.getByRole('button', { name: 'Produtos' }).first().click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
   await expect(page.locator('.ailow-cartao').first()).toBeVisible();
   await preencherCampo(page.getByLabel('Buscar produto'), conhecido);
   await expect(page.getByText('Não consegui buscar no servidor')).toBeVisible();
