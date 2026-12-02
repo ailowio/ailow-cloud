@@ -1,21 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Button, Group, NumberInput, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Group, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
 import { IconCheck, IconChevronRight, IconTruck } from '@tabler/icons-react';
-import type { Fornecedor, Produto } from '@ailow/shared';
+import type { Fornecedor } from '@ailow/shared';
 import { totalDoPedido } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
 import { Valor } from '../../componentes';
 import { QuadroDoAssistente, avisoDoPasso, usePassoNoHistorico } from '../../componentes/Assistente';
 import { AVISO_CORTE, avisoDeCorte, mesclarBusca } from '../../lib/busca-servidor';
 import { camposDoFornecedor } from '../../lib/campos-busca-listas';
-import { centavosParaTexto, reaisParaCentavos } from '../../lib/dinheiro';
+import { reaisParaCentavos } from '../../lib/dinheiro';
 import { useBuscaNoServidor, useTextoComEspera } from '../../lib/useBuscaNoServidor';
 import { useMaisPaginas } from '../../lib/useMaisPaginas';
 import { CarregarMais } from '../../componentes/CarregarMais';
 import { useSalvarComToast } from '../config/comum';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
+import { PecasDoPedido } from './PecasDoPedido';
 import {
-  type LinhaPedido,
   PASSOS_PEDIDO,
   type PassoPedido,
   type RascunhoPedido,
@@ -118,8 +118,6 @@ function Assistente(props: {
       buscaForn === '' ? fornecedores : mesclarBusca(fornecedores, servidorForn.itens, buscaForn, camposDoFornecedor, (f) => f.id),
     [fornecedores, servidorForn.itens, buscaForn],
   );
-  const [texto, setTexto] = useState('');
-  const [busca, setBusca] = useState('');
   const { atual, indice, ultimo, avancar, recuar } = usePassoNoHistorico(PASSOS_PEDIDO);
   const { pendente, rodar } = useSalvarComToast(mensagemCompras);
 
@@ -143,13 +141,6 @@ function Assistente(props: {
     };
   }, []);
 
-  useEffect(() => {
-    const t = setTimeout(() => setBusca(texto.trim()), 300);
-    return () => clearTimeout(t);
-  }, [texto]);
-
-  const mudarLinha = (sku: string, parcial: Partial<LinhaPedido>) =>
-    setR((x) => ({ ...x, linhas: x.linhas.map((l) => (l.sku_id === sku ? { ...l, ...parcial } : l)) }));
   const total = totalDoPedido(
     r.linhas.map((l) => ({ quantidade: l.quantidade, custoCentavos: reaisParaCentavos(l.custoTexto) ?? 0 })),
   );
@@ -241,62 +232,8 @@ function Assistente(props: {
       )}
 
       {atual === 'pecas' && (
-        <Stack gap="md">
-          <TextInput
-            label="Buscar peça"
-            size="lg"
-            autoComplete="off"
-            placeholder="Nome ou código"
-            value={texto}
-            onChange={(e) => setTexto(e.currentTarget.value)}
-          />
-          <SugestoesPecas
-            key={busca}
-            api={props.api}
-            busca={busca}
-            ja={new Set(r.linhas.map((l) => l.sku_id))}
-            aoEscolher={(linha) => setR((x) => ({ ...x, linhas: [...x.linhas, linha] }))}
-          />
-          {r.linhas.map((l) => (
-            <Stack key={l.sku_id} gap="xs" className="ailow-bloco" p="md">
-              <Text fw={650} style={{ overflowWrap: 'anywhere' }}>
-                {l.rotulo}
-              </Text>
-              <NumberInput
-                label="Quantidade"
-                size="lg"
-                min={1}
-                max={999}
-                allowDecimal={false}
-                inputMode="numeric"
-                autoComplete="off"
-                value={l.quantidade}
-                onChange={(v) => mudarLinha(l.sku_id, { quantidade: typeof v === 'number' ? v : 1 })}
-              />
-              <TextInput
-                label="Custo unitário"
-                size="lg"
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder="0,00"
-                value={l.custoTexto}
-                onChange={(e) => mudarLinha(l.sku_id, { custoTexto: e.currentTarget.value })}
-              />
-              <Button
-                h={48}
-                variant="default"
-                onClick={() => setR((x) => ({ ...x, linhas: x.linhas.filter((y) => y.sku_id !== l.sku_id) }))}
-              >
-                Remover
-              </Button>
-            </Stack>
-          ))}
-          {total.ok && r.linhas.length > 0 && (
-            <Text fw={700}>
-              Total <Valor centavos={total.totalCentavos} destaque />
-            </Text>
-          )}
-        </Stack>
+        // S29 · D2, D3, A7: o mesmo Catálogo/Lista e o mesmo carrinho da Nova venda (PecasDoPedido).
+        <PecasDoPedido api={props.api} linhas={r.linhas} aoMudar={(linhas) => setR((x) => ({ ...x, linhas }))} />
       )}
 
       {atual === 'confirmar' && (
@@ -320,36 +257,5 @@ function Assistente(props: {
         </Stack>
       )}
     </QuadroDoAssistente>
-  );
-}
-
-function SugestoesPecas(props: { api: Api; busca: string; ja: Set<string>; aoEscolher: (l: LinhaPedido) => void }) {
-  const { carga } = useCarregar(() => props.api.produtos(props.busca || undefined));
-  if (carga.fase !== 'pronto') return null;
-  const opcoes = carga.dados.produtos.flatMap((prod: Produto) =>
-    prod.skus
-      .filter((s) => !props.ja.has(s.id))
-      .slice(0, 4)
-      .map((s) => ({
-        sku_id: s.id,
-        rotulo: `${prod.nome} · ${s.tamanho} · ${s.cor} · ${s.codigo}`,
-        quantidade: 1,
-        custoTexto: prod.custo_centavos != null ? centavosParaTexto(prod.custo_centavos) : '',
-        botao: `${prod.nome} · ${s.tamanho} · ${s.cor}`,
-      })),
-  );
-  return (
-    <>
-      {opcoes.slice(0, 6).map((o) => (
-        <Button
-          key={o.sku_id}
-          h={48}
-          variant="default"
-          onClick={() => props.aoEscolher({ sku_id: o.sku_id, rotulo: o.rotulo, quantidade: o.quantidade, custoTexto: o.custoTexto })}
-        >
-          + {o.botao}
-        </Button>
-      ))}
-    </>
   );
 }
