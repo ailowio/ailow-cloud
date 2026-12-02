@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useVoltar } from '../../componentes/navegacao';
@@ -26,6 +27,13 @@ export function Compras(props: { api: Api; aoVoltar: () => void }) {
   const resto = partes.slice(1);
   const pai = ['/compras', ...partes.slice(0, -1)].join('/');
   const voltarUm = useVoltar(pai);
+  // S28 · D1: o cadastro de fornecedor aberto pelo Novo pedido devolve o id do recém-criado ao pedido (vive enquanto Compras estiver aberta).
+  const [doPedido, setDoPedido] = useState(false);
+  const [fornecedorNovoId, setFornecedorNovoId] = useState<string | null>(null);
+  // Saiu do cadastro sem salvar (Cancelar ou Voltar do sistema): o próximo cadastro de fornecedor não é "do pedido".
+  useEffect(() => {
+    if (secao !== 'fornecedores') setDoPedido(false);
+  }, [secao]);
   const item = ITENS.find((i) => i.id === secao);
   if (partes.length > 0 && (!item || resto.length > (secao === 'relatorio' ? 0 : 1))) return <Navigate to="/compras" replace />;
 
@@ -58,8 +66,32 @@ export function Compras(props: { api: Api; aoVoltar: () => void }) {
           ))}
         </Stack>
       )}
-      {secao === 'fornecedores' && <Fornecedores api={props.api} sub={resto[0]} />}
-      {secao === 'pedidos' && <Pedidos api={props.api} sub={resto[0]} />}
+      {secao === 'fornecedores' && (
+        <Fornecedores
+          api={props.api}
+          sub={resto[0]}
+          aoCadastradoNoPedido={
+            doPedido
+              ? (id) => {
+                  setDoPedido(false);
+                  setFornecedorNovoId(id);
+                }
+              : undefined
+          }
+        />
+      )}
+      {secao === 'pedidos' && (
+        <Pedidos
+          api={props.api}
+          sub={resto[0]}
+          aoCadastrarFornecedor={() => {
+            setDoPedido(true);
+            navigate('/compras/fornecedores/novo');
+          }}
+          fornecedorNovoId={fornecedorNovoId}
+          aoUsarFornecedorNovo={() => setFornecedorNovoId(null)}
+        />
+      )}
       {secao === 'relatorio' && <RelatorioCompras api={props.api} />}
     </Moldura>
   );

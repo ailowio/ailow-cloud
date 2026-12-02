@@ -1,5 +1,6 @@
 import { totalDoPedido } from '@ailow/shared/puro';
 import { reaisParaCentavos } from '../../lib/dinheiro';
+import type { PecaDoCard } from '../vendas/CartaoPecaVenda';
 
 // S13: regras de cada passo do assistente "Novo pedido" (fornecedor → peças → confirmar). Mensagem devolvida = toast.
 
@@ -12,6 +13,8 @@ export interface LinhaPedido {
   quantidade: number;
   /** Como a pessoa digitou ("40,00"); vira centavos inteiros só na hora de enviar (RN-01). */
   custoTexto: string;
+  /** S29: a peça como o card da venda a mostra (nome, características, estoque). Só apresentação; a API não a usa. */
+  peca?: PecaDoCard;
 }
 
 export interface RascunhoPedido {
