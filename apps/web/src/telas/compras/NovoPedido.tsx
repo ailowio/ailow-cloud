@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Group, NumberInput, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
-import { IconCheck } from '@tabler/icons-react';
+import { IconCheck, IconChevronRight, IconTruck } from '@tabler/icons-react';
 import type { Fornecedor, Produto } from '@ailow/shared';
 import { totalDoPedido } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
-import { EstadoVazio, Valor } from '../../componentes';
+import { Valor } from '../../componentes';
 import { QuadroDoAssistente, avisoDoPasso, usePassoNoHistorico } from '../../componentes/Assistente';
 import { AVISO_CORTE, avisoDeCorte, mesclarBusca } from '../../lib/busca-servidor';
 import { camposDoFornecedor } from '../../lib/campos-busca-listas';
@@ -31,12 +31,45 @@ const TITULOS: Record<PassoPedido, string> = {
 };
 
 /** RF-COM-02 em passos curtos (fornecedor → peças → confirmar, S13): salva como rascunho; o envio é na ficha do pedido. */
-export function NovoPedido(props: { api: Api; aoCancelar: () => void; aoCriar: (id: string) => void }) {
+export function NovoPedido(props: {
+  api: Api;
+  aoCancelar: () => void;
+  aoCriar: (id: string) => void;
+  /** S28 · D1: abre o cadastro de fornecedor (o mesmo assistente) sem sair do fluxo do pedido. */
+  aoCadastrarFornecedor: () => void;
+  /** Fornecedor recém-cadastrado a partir daqui: volta já escolhido. */
+  fornecedorNovoId?: string | null;
+  /** Avisa que o fornecedor recém-cadastrado já foi aplicado (não escolher de novo em outra visita). */
+  aoUsarFornecedorNovo?: () => void;
+}) {
   const forn = useCarregar(() => props.api.fornecedores().then((r) => ({ ...r, itens: r.fornecedores })));
   if (forn.carga.fase === 'carregando') return <Carregando linhas={3} />;
   if (forn.carga.fase === 'erro') return <ErroCarregar mensagem={forn.carga.mensagem} aoTentar={forn.tentarDeNovo} />;
   if (forn.carga.dados.fornecedores.length === 0) {
-    return <EstadoVazio titulo="Cadastre um fornecedor" texto="Antes do pedido, informe quem vai receber o WhatsApp." />;
+    return (
+      <UnstyledButton
+        className="ailow-bloco"
+        data-cadastrar-fornecedor
+        mih={72}
+        p="md"
+        w="100%"
+        aria-label="Cadastrar fornecedor"
+        onClick={props.aoCadastrarFornecedor}
+      >
+        <Group wrap="nowrap" gap="md">
+          <IconTruck aria-hidden style={{ flexShrink: 0 }} />
+          <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
+            <Text fw={650} fz="lg">
+              Cadastre um fornecedor
+            </Text>
+            <Text size="sm" c="dimmed">
+              Antes do pedido, informe quem vai receber o WhatsApp. Toque aqui para cadastrar.
+            </Text>
+          </Stack>
+          <IconChevronRight aria-hidden style={{ flexShrink: 0 }} />
+        </Group>
+      </UnstyledButton>
+    );
   }
   return (
     <Assistente
@@ -45,6 +78,8 @@ export function NovoPedido(props: { api: Api; aoCancelar: () => void; aoCriar: (
       versao={forn.carga}
       aoCancelar={props.aoCancelar}
       aoCriar={props.aoCriar}
+      fornecedorNovoId={props.fornecedorNovoId ?? null}
+      aoUsarFornecedorNovo={props.aoUsarFornecedorNovo}
     />
   );
 }
@@ -56,6 +91,8 @@ function Assistente(props: {
   versao: unknown;
   aoCancelar: () => void;
   aoCriar: (id: string) => void;
+  fornecedorNovoId: string | null;
+  aoUsarFornecedorNovo?: () => void;
 }) {
   const mais = useMaisPaginas(props.primeiraPagina, (depois) =>
     props.api.fornecedores(undefined, depois).then((x) => ({ itens: x.fornecedores, proximo: x.proximo })),
@@ -85,6 +122,26 @@ function Assistente(props: {
   const [busca, setBusca] = useState('');
   const { atual, indice, ultimo, avancar, recuar } = usePassoNoHistorico(PASSOS_PEDIDO);
   const { pendente, rodar } = useSalvarComToast(mensagemCompras);
+
+  // S28 · D1: o fornecedor cadastrado a partir deste fluxo já volta escolhido (da 1ª página ou, se não estiver nela, do servidor).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: roda uma vez, na chegada; o pai zera o id logo depois
+  useEffect(() => {
+    const id = props.fornecedorNovoId;
+    if (!id) return;
+    let vivo = true;
+    const escolher = (f: Fornecedor) => {
+      if (!vivo) return;
+      setEscolhido(f);
+      setR((x) => ({ ...x, fornecedorId: f.id }));
+    };
+    const achado = props.primeiraPagina.itens.find((f) => f.id === id);
+    if (achado) escolher(achado);
+    else void props.api.fornecedor(id).then(escolher, () => undefined);
+    props.aoUsarFornecedorNovo?.();
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => setBusca(texto.trim()), 300);

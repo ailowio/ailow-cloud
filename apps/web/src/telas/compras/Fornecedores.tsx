@@ -39,7 +39,12 @@ const TITULOS: Record<PassoFornecedor, string> = {
  * Rotas: /compras/fornecedores, /compras/fornecedores/novo e /compras/fornecedores/editar (`sub` é o trecho depois de fornecedores).
  * A edição leva o fornecedor escolhido na memória; recarregar a página (sem ele) volta à lista.
  */
-export function Fornecedores(props: { api: Api; sub?: string }) {
+export function Fornecedores(props: {
+  api: Api;
+  sub?: string;
+  /** S28 · D1: o cadastro foi aberto pelo Novo pedido; ao salvar, avisa o id para o pedido já vir com ele escolhido. */
+  aoCadastradoNoPedido?: (id: string) => void;
+}) {
   const navigate = useNavigate();
   const sair = useSairDoAssistente('/compras/fornecedores');
   const [editando, setEditando] = useState<Fornecedor | null>(null);
@@ -52,8 +57,9 @@ export function Fornecedores(props: { api: Api; sub?: string }) {
         api={props.api}
         inicial={props.sub === 'editar' ? editando : null}
         aoCancelar={() => sair()}
-        aoSalvar={() => {
+        aoSalvar={(id) => {
           setRodada((r) => r + 1);
+          if (props.sub === 'novo') props.aoCadastradoNoPedido?.(id);
           sair();
         }}
       />
@@ -170,7 +176,7 @@ function FormFornecedor(props: {
   api: Api;
   inicial: Fornecedor | null;
   aoCancelar: () => void;
-  aoSalvar: () => void;
+  aoSalvar: (id: string) => void;
 }) {
   const [r, setR] = useState<RascunhoFornecedor>(() => ({
     nome: props.inicial?.nome ?? '',
@@ -185,11 +191,11 @@ function FormFornecedor(props: {
   async function salvar() {
     const corpo = fornecedorParaApi(r);
     if (!corpo) return;
-    const ok = await rodar(
-      () => (props.inicial ? props.api.editarFornecedor(props.inicial.id, corpo) : props.api.criarFornecedor(corpo)),
-      props.inicial ? 'Fornecedor atualizado' : 'Fornecedor cadastrado',
-    );
-    if (ok) props.aoSalvar();
+    let id = props.inicial?.id ?? '';
+    const ok = await rodar(async () => {
+      id = props.inicial ? (await props.api.editarFornecedor(props.inicial.id, corpo)).id : (await props.api.criarFornecedor(corpo)).id;
+    }, props.inicial ? 'Fornecedor atualizado' : 'Fornecedor cadastrado');
+    if (ok) props.aoSalvar(id);
   }
 
   // O botão principal nunca fica desabilitado: o que falta vira toast (não mexe no layout) e a pessoa fica no passo.

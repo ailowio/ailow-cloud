@@ -21,7 +21,14 @@ const SEM_PEDIDOS: PedidoDaLista[] = [];
  * RF-COM-02…04: lista, novo rascunho, enviar pelo WhatsApp e receber com parcelas.
  * Rotas: /compras/pedidos (lista), /compras/pedidos/novo, /compras/pedidos/<id> (ficha); `sub` é o trecho depois de pedidos.
  */
-export function Pedidos(props: { api: Api; sub?: string }) {
+export function Pedidos(props: {
+  api: Api;
+  sub?: string;
+  /** S28 · D1: do Novo pedido sem fornecedor ao cadastro de fornecedor e de volta. */
+  aoCadastrarFornecedor: () => void;
+  fornecedorNovoId: string | null;
+  aoUsarFornecedorNovo: () => void;
+}) {
   const navigate = useNavigate();
   const sair = useSairDoAssistente('/compras/pedidos');
   const voltarUm = useVoltar('/compras/pedidos');
@@ -32,6 +39,9 @@ export function Pedidos(props: { api: Api; sub?: string }) {
       <NovoPedido
         api={props.api}
         aoCancelar={() => sair()}
+        aoCadastrarFornecedor={props.aoCadastrarFornecedor}
+        fornecedorNovoId={props.fornecedorNovoId}
+        aoUsarFornecedorNovo={props.aoUsarFornecedorNovo}
         aoCriar={(id) => {
           setRodada((r) => r + 1);
           sair(`/compras/pedidos/${id}`);
