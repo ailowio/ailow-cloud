@@ -9,6 +9,19 @@ async function ordemModulos(page: Page): Promise<string[]> {
 }
 
 /**
+ * Abre o Início e espera a ordem SALVA do usuário ser aplicada: a grade nasce na ordem padrão e só depois da resposta de
+ * GET /preferencias-ui vira a ordem persistida (a do teste anterior). Ler a ordem antes disso dava um "antes" velho e
+ * reprovava o canário de forma intermitente (SE3 · run 46855392042 do CI).
+ */
+async function abrirInicioComOrdemSalva(page: Page): Promise<void> {
+  const preferencias = page.waitForResponse((r) => r.url().includes('/preferencias-ui') && r.request().method() === 'GET');
+  await abrirInicio(page);
+  await preferencias;
+  // O setState da resposta confirma no próximo ciclo de pintura; dois quadros garantem a grade já reordenada.
+  await page.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
+}
+
+/**
  * Segura o bloco de origem, espera `ms`, move até o destino e solta.
  * Coordenadas vêm do bounding box dos locators semânticos (não são fixas — L-0039).
  */
@@ -47,7 +60,7 @@ test('D-A1: toque curto (~100 ms) abre o módulo', async ({ page }) => {
 
 test('D-A1: segurar 600 ms + mover reordena e persiste após reload', async ({ page }) => {
   await entrarComoDono(page);
-  await abrirInicio(page);
+  await abrirInicioComOrdemSalva(page);
   const antes = await ordemModulos(page);
   expect(antes.length).toBeGreaterThanOrEqual(2);
   const primeiro = antes[0]!;
@@ -66,7 +79,7 @@ test('D-A1: segurar 600 ms + mover reordena e persiste após reload', async ({ p
 
 test('D-A1 canário: segurar 200 ms + mover NÃO reordena', async ({ page }) => {
   await entrarComoDono(page);
-  await abrirInicio(page);
+  await abrirInicioComOrdemSalva(page);
   const antes = await ordemModulos(page);
   const primeiro = antes[0]!;
   const segundo = antes[1]!;

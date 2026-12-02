@@ -79,6 +79,7 @@ async function abrirProdutos(page: Page, tema: 'dark' | 'light' = 'dark') {
   await page.addInitScript((t) => localStorage.setItem('mantine-color-scheme-value', t), tema);
   await abrirInicio(page);
   await page.getByRole('button', { name: 'Produtos' }).first().click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
   await expect(page.getByLabel('Buscar produto')).toBeVisible();
 }
 

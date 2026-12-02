@@ -59,12 +59,19 @@ test('menu de Pessoas: 3 ícones (3 colunas, alvos >= 48 px) abrem a tela certa 
     await usarTema(page, tema);
     await abrirPessoas(page);
     const nomes = ['Gerenciar pessoas', 'Histórico de pontos', 'Relatório de pontos'];
-    const caixas = [];
-    for (const n of nomes) {
-      const b = page.getByRole('button', { name: n });
-      await expect(b, `${tema}: ícone ${n}`).toBeVisible();
-      caixas.push((await b.boundingBox())!);
-    }
+    for (const n of nomes) await expect(page.getByRole('button', { name: n }), `${tema}: ícone ${n}`).toBeVisible();
+    // Mede só com a tela parada: a transição de entrada move os ícones e uma leitura no meio dela vira "2 linhas".
+    const leitura = async () => Promise.all(nomes.map(async (n) => (await page.getByRole('button', { name: n }).boundingBox())!));
+    let anterior = JSON.stringify(await leitura());
+    await expect
+      .poll(async () => {
+        const atual = JSON.stringify(await leitura());
+        const parou = atual === anterior;
+        anterior = atual;
+        return parou;
+      }, { message: `${tema}: posição dos ícones não estabilizou` })
+      .toBe(true);
+    const caixas = await leitura();
     for (const c of caixas) {
       expect(c.width, `${tema}: largura`).toBeGreaterThanOrEqual(48);
       expect(c.height, `${tema}: altura`).toBeGreaterThanOrEqual(48);
