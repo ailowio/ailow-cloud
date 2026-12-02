@@ -89,6 +89,7 @@ test('custo geral + 1 variação com custo diferente: a API grava só essa; edit
   await page.goto('/');
   await abrirInicio(page);
   await page.getByRole('button', { name: 'Produtos' }).first().click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
   await page.getByLabel('Buscar produto').fill(nome);
   await page.getByText(nome, { exact: true }).first().click();
   await page.locator('[data-sku-codigo]').filter({ hasText: 'M · Nude' }).click();
@@ -120,6 +121,7 @@ test('custo geral + 1 variação com custo diferente: a API grava só essa; edit
   await page.goto('/');
   await abrirInicio(page);
   await page.getByRole('button', { name: 'Produtos' }).first().click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
   await page.getByLabel('Buscar produto').fill(nome);
   await page.getByText(nome, { exact: true }).first().click();
   await expect(page.locator(`[data-detalhe-produto]`)).toBeVisible();
