@@ -201,8 +201,11 @@ Ao terminar: 1 commit + relatório (arquivos, testes, evidência, não verificad
 - S13 achou e a **S13b** corrigiu: a API não devolvia `sku.eixos` (3º eixo, ex.: Modelagem, entrava sempre o 1º valor).
 - S26: Horário comercial ficou como item próprio de Configurações (o assistente da Empresa tem 4 passos fixados por testes).
 
+- S25: Produtos abre no Catálogo e segue a Nova venda (alternância, assistente, card). S24 achou e corrigiu contraste 2,27:1 da alternância da venda no escuro.
+- S29–S31: o pedido de compra reaproveita por importação o card, a barra e a navegação da venda; o catálogo do pedido mostra peças sem estoque (compra repõe). Trocar a variação para uma que já está no pedido soma na linha existente.
+- Estabilidade (SE1–SE4): VN-A4 media com 2 relógios; `busca-paginacao` não esperava o debounce (Produtos) e digitava na tela anterior (Etiquetas); canário do Início lia a ordem antes da ordem salva chegar. Em todos, o defeito era do teste e nada do que o teste verifica foi afrouxado.
+
 ### Estado de retomada — 2026-12-02 (sobrescrever a cada sessão)
-- **Na main (v1.11.0):** Onda 1A Base (#65), Produtos S14/S15/S17/S18 (#64), Vendas S10–S13/S16a (#67), Financeiro S20–S22 (#66), Expediente S26–S27 (#68), Eixos S13b + Abaixo do mínimo S16 (#70), Parcelas S19 (#69), VN-A4 (#71).
-- **Em andamento:** Compras pós-pedido (`feat/geral-compras-pos`: S32 e S33 feitas; S34, S35 a seguir); S25 (Produtos igual à venda no Catálogo/Lista).
-- **Falta:** Compras novo pedido (S28 card fornecedor clicável, S29 buscador + carrinho, S30 rascunho, S31 lista editável com troca de SKU), S35.
+- **v1.11.0 (em produção):** #64–#72. **v1.12.0:** Produtos no padrão da venda (#73), Compras pós-pedido S32–S35 (#74), contraste da venda (#75), Clientes S06 (#76), estabilidade de E2E (#77, #78, SE4), Compras novo pedido S28–S31 (#79), rótulo da barra do pedido (SV1).
+- **Todos os itens do áudio feitos, exceto Clientes G2/G3** (CPF, aniversário, endereço por CEP).
 - **Clientes (S07–S09) parado:** o trabalho da S07 (CPF, aniversário, endereço; ADR 021 proposto; migração `20261202120000`) está pronto e verificado na worktree `_wt-geral-b`, mas o **commit do subagente foi negado pelo classificador de permissões** e o orquestrador não contornou. Decisão do Pedro: autorizar o commit (desvios do subagente: `sed` em `rotas.ts`, 3 testes de migração com +1 etapa como a D-G18). Achado: não existe anonimização (só excluir = DELETE). S08 (ViaCEP) e S09 (tela) esperam isso.
