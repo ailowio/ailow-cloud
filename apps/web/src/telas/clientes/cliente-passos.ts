@@ -1,4 +1,6 @@
 import { normalizarCelular } from '@ailow/shared/puro';
+import { hojeEmSaoPaulo } from '../../lib/datas';
+import { EXTRAS_VAZIOS, type ExtrasCliente, type ExtrasParaApi, errosDosExtras, extrasParaApi, primeiroErro } from './cliente-extras';
 
 // S13: regras de cada passo do assistente "Novo cliente". Funções puras: a mensagem devolvida vira toast.
 // Reaproveita a regra do celular do contrato (normalizarCelular), sem duplicá-la.
@@ -11,6 +13,8 @@ export interface RascunhoCliente {
   /** Como a pessoa digitou (com ou sem máscara). */
   celular: string;
   aviso: boolean;
+  /** "Mais dados (opcional)" (S09): ausente = nada preenchido. */
+  extras?: ExtrasCliente;
 }
 
 const MSG_CELULAR = 'Escreva o celular com DDD e 9 dígitos, por exemplo (21) 98888-0001.';
@@ -31,11 +35,11 @@ export function validarPassoCliente(passo: PassoCliente, r: RascunhoCliente): st
     const m = PROBLEMAS[p](r);
     if (m) return m;
   }
-  return null;
+  return primeiroErro(errosDosExtras(r.extras ?? EXTRAS_VAZIOS, hojeEmSaoPaulo()));
 }
 
-/** Corpo do POST /clientes, ou null se o rascunho ainda tem problema. */
-export function clienteParaApi(r: RascunhoCliente): { nome: string; celular: string; aviso_lgpd: boolean } | null {
+/** Corpo do POST /clientes, ou null se o rascunho ainda tem problema. Extra vazio fica de fora. */
+export function clienteParaApi(r: RascunhoCliente): ({ nome: string; celular: string; aviso_lgpd: boolean } & ExtrasParaApi) | null {
   if (validarPassoCliente('confirmar', r) !== null) return null;
-  return { nome: r.nome.trim(), celular: r.celular, aviso_lgpd: r.aviso };
+  return { nome: r.nome.trim(), celular: r.celular, aviso_lgpd: r.aviso, ...extrasParaApi(r.extras ?? EXTRAS_VAZIOS, 'novo') };
 }

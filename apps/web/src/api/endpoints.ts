@@ -5,7 +5,8 @@ import type {
   AjusteNovo,
   AlertaEstoque,
   Categoria,
-  Cliente as ClienteFicha,
+  CepEndereco,
+  ClienteFicha,
   ContaAPagar,
   OrigemConta,
   DespesaEntrada,
@@ -66,11 +67,24 @@ export interface ConsultaProdutos {
   cor?: string | undefined;
 }
 // O celular segue como a pessoa digitou (máscara, +55); a API devolve só os dígitos.
-export interface ClienteCorpo {
+export interface ClienteCorpo extends ClienteExtrasCorpo {
   nome: string;
   celular: string;
   aviso_lgpd: boolean;
 }
+// CPF, aniversário e endereço (S09, ADR 021): opcionais. Na edição, ausente mantém e `null` apaga.
+export interface ClienteExtrasCorpo {
+  cpf?: string | null;
+  nascimento?: string | null;
+  cep?: string | null;
+  logradouro?: string | null;
+  numero?: string | null;
+  complemento?: string | null;
+  bairro?: string | null;
+  cidade?: string | null;
+  uf?: string | null;
+}
+export type ClienteEdicaoCorpo = Pick<ClienteCorpo, 'nome' | 'celular'> & ClienteExtrasCorpo;
 
 /** Caminho + query string só com os parâmetros preenchidos, na ordem dada, cada valor codificado. */
 function comConsulta(caminho: string, pares: [string, string | undefined][]): string {
@@ -198,7 +212,9 @@ export function criarApi(c: Cliente) {
       ),
     criarCliente: (n: ClienteCorpo) => p<{ id: string }>('POST', '/clientes', n),
     cliente: (id: string) => p<ClienteFicha>('GET', `/clientes/${id}`),
-    editarCliente: (id: string, d: Pick<ClienteCorpo, 'nome' | 'celular'>) => p<ClienteFicha>('PUT', `/clientes/${id}`, d),
+    editarCliente: (id: string, d: ClienteEdicaoCorpo) => p<ClienteFicha>('PUT', `/clientes/${id}`, d),
+    // G3: consulta o CEP (8 dígitos) pela API, que fala com o ViaCEP; 404 = não existe, 503 = serviço fora.
+    buscarCep: (cep: string) => p<CepEndereco>('GET', `/cep/${cep}`),
     avisarCliente: (id: string) => p<ClienteFicha>('POST', `/clientes/${id}/aviso-lgpd`),
     inativarCliente: (id: string) => p<ClienteFicha>('POST', `/clientes/${id}/inativar`),
     reativarCliente: (id: string) => p<ClienteFicha>('POST', `/clientes/${id}/reativar`),

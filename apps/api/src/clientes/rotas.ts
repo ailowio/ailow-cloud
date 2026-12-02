@@ -3,7 +3,7 @@ import {
   clienteEditarSchema,
   clienteIdParamsSchema,
   clienteNovoSchema,
-  clienteSchema,
+  clienteFichaSchema,
   clientesQuerySchema,
   clientesResponseSchema,
   erroSchema,
@@ -51,7 +51,7 @@ export async function registrarRotasClientes(app: FastifyInstance, deps: Deps, g
       preValidation: logado,
       schema: {
         tags: ['clientes'],
-        summary: 'Lista e busca clientes por nome ou celular; por padrão só os ativos (inativos: só o Dono)',
+        summary: 'Lista e busca clientes por nome ou celular; por padrão só os ativos (inativos: só o Dono); o CPF sai mascarado',
         security: sessaoCookie,
         querystring: clientesQuerySchema,
         response: { 200: clientesResponseSchema, 400: erroSchema, ...erros },
@@ -73,7 +73,7 @@ export async function registrarRotasClientes(app: FastifyInstance, deps: Deps, g
       preValidation: logado,
       schema: {
         tags: ['clientes'],
-        summary: 'Cadastra um cliente (nome + celular único por empresa; opcionalmente já registra o aviso de finalidade)',
+        summary: 'Cadastra um cliente (nome + celular único por empresa; CPF, aniversário e endereço opcionais; opcionalmente já registra o aviso de finalidade)',
         security: sessaoCookie,
         body: clienteNovoSchema,
         response: { 201: clienteCriadoSchema, 400: erroSchema, 409: erroSchema, 401: erroSchema },
@@ -101,10 +101,10 @@ export async function registrarRotasClientes(app: FastifyInstance, deps: Deps, g
       preValidation: logado,
       schema: {
         tags: ['clientes'],
-        summary: 'Ficha do cliente (inclusive inativo)',
+        summary: 'Ficha do cliente (inclusive inativo), com o CPF completo',
         security: sessaoCookie,
         params: clienteIdParamsSchema,
-        response: { 200: clienteSchema, 400: erroSchema, 404: erroSchema, 401: erroSchema },
+        response: { 200: clienteFichaSchema, 400: erroSchema, 404: erroSchema, 401: erroSchema },
       },
     },
     async (request, reply) => {
@@ -121,11 +121,11 @@ export async function registrarRotasClientes(app: FastifyInstance, deps: Deps, g
       preValidation: logado,
       schema: {
         tags: ['clientes'],
-        summary: 'Corrige nome e celular do cliente (o celular segue único por empresa)',
+        summary: 'Corrige nome, celular e dados extras do cliente (campo ausente mantém, null apaga; o celular segue único por empresa)',
         security: sessaoCookie,
         params: clienteIdParamsSchema,
         body: clienteEditarSchema,
-        response: { 200: clienteSchema, 400: erroSchema, 404: erroSchema, 409: erroSchema, 401: erroSchema },
+        response: { 200: clienteFichaSchema, 400: erroSchema, 404: erroSchema, 409: erroSchema, 401: erroSchema },
       },
     },
     async (request, reply) => {
@@ -155,7 +155,7 @@ export async function registrarRotasClientes(app: FastifyInstance, deps: Deps, g
         summary: 'Registra que o cliente foi avisado da finalidade do celular; repetir mantém a data do primeiro aviso',
         security: sessaoCookie,
         params: clienteIdParamsSchema,
-        response: { 200: clienteSchema, 400: erroSchema, 404: erroSchema, 401: erroSchema },
+        response: { 200: clienteFichaSchema, 400: erroSchema, 404: erroSchema, 401: erroSchema },
       },
     },
     async (request, reply) => {
@@ -190,7 +190,7 @@ export async function registrarRotasClientes(app: FastifyInstance, deps: Deps, g
           summary: resumo,
           security: sessaoCookie,
           params: clienteIdParamsSchema,
-          response: { 200: clienteSchema, 400: erroSchema, 404: erroSchema, 409: erroSchema, ...erros },
+          response: { 200: clienteFichaSchema, 400: erroSchema, 404: erroSchema, 409: erroSchema, ...erros },
         },
       },
       async (request, reply) => {

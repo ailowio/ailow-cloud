@@ -53,7 +53,8 @@ describe('migração horario-comercial', () => {
     await rodar('up');
     expect(await estado()).toEqual({ tem_coluna: true, tem_check: true });
 
-    await rodar('down', 1);
+    // 2 etapas: clientes-dados-extras (S07) é posterior e desce primeiro; depois desce esta (D-G18).
+    await rodar('down', 2);
     expect(await estado()).toEqual({ tem_coluna: false, tem_check: false });
 
     await consulta(`INSERT INTO empresas (nome) VALUES ('Antiga')`);

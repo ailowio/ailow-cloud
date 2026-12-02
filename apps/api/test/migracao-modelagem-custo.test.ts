@@ -51,8 +51,9 @@ describe('migração produtos-modelagem-custo-sku', () => {
     await rodar('up');
     expect(await estado()).toEqual({ porte_nulo: 'YES', tem_custo_sku: true, pode_atualizar: true });
 
-    // 4 etapas: horario-comercial (S26), valores-eixo-codigo (PR14a) e medidas-tamanho (PR05) são posteriores e descem primeiro; depois desce esta.
-    await rodar('down', 4);
+    // 5 etapas: clientes-dados-extras (S07), horario-comercial (S26), valores-eixo-codigo (PR14a) e medidas-tamanho
+    // (PR05) são posteriores e descem primeiro; depois desce esta (D-G18).
+    await rodar('down', 5);
     expect(await estado()).toEqual({ porte_nulo: 'NO', tem_custo_sku: false, pode_atualizar: false });
 
     await rodar('up');

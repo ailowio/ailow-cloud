@@ -1,10 +1,11 @@
 import {
-  type Cliente,
+  type ClienteFicha as Cliente,
   type ClienteEditar,
   type ClienteNovo,
   LIMITE_CLIENTES_NA_LISTA,
   type SITUACOES_CLIENTE,
   digitosDaBusca,
+  mascararCpf,
 } from '@ailow/shared';
 import type pg from 'pg';
 import { type Cursor, novoCursor } from '../paginacao.js';
@@ -17,10 +18,16 @@ export class ErroCliente extends Error {
   }
 }
 
-const COLUNAS = 'id, nome, celular, aviso_lgpd_em, ativo, criado_em';
+// `nascimento` sai como texto AAAA-MM-DD (o driver converteria `date` para um instante no fuso do servidor).
+const COLUNAS = `id, nome, celular, aviso_lgpd_em, ativo, criado_em, cpf, to_char(nascimento, 'YYYY-MM-DD') AS nascimento,
+  cep, logradouro, numero, complemento, bairro, cidade, uf`;
 const UNIQUE_VIOLATION = '23505';
 
-interface Linha {
+// Dados extras (S07, ADR 021): CPF, aniversário e endereço. `null` = não informado.
+const CAMPOS_EXTRAS = ['cpf', 'nascimento', 'cep', 'logradouro', 'numero', 'complemento', 'bairro', 'cidade', 'uf'] as const;
+type Extras = Record<(typeof CAMPOS_EXTRAS)[number], string | null>;
+
+interface Linha extends Extras {
   id: string;
   nome: string;
   celular: string;
@@ -29,13 +36,23 @@ interface Linha {
   criado_em: Date;
 }
 
-const paraCliente = (l: Linha): Cliente => ({
+// Na lista o CPF sai mascarado (D-G2): a máscara é aplicada aqui, na API, para o CPF inteiro nunca trafegar na lista.
+const paraCliente = (l: Linha, mascararCpfDaLista = false): Cliente => ({
   id: l.id,
   nome: l.nome,
   celular: l.celular,
   aviso_lgpd_em: l.aviso_lgpd_em?.toISOString() ?? null,
   ativo: l.ativo,
   criado_em: l.criado_em.toISOString(),
+  cpf: mascararCpfDaLista && l.cpf !== null ? mascararCpf(l.cpf) : l.cpf,
+  nascimento: l.nascimento,
+  cep: l.cep,
+  logradouro: l.logradouro,
+  numero: l.numero,
+  complemento: l.complemento,
+  bairro: l.bairro,
+  cidade: l.cidade,
+  uf: l.uf,
 });
 
 // Busca sem acento nem caixa, como a de produtos: o Postgres do v1 não traz a extensão `unaccent`.
@@ -55,10 +72,18 @@ export async function criarCliente(
 ): Promise<{ id: string }> {
   try {
     const r = await c.query(
-      `INSERT INTO clientes (empresa_id, nome, celular, aviso_lgpd_em, criado_por, criado_em)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO clientes (empresa_id, nome, celular, aviso_lgpd_em, criado_por, criado_em, ${CAMPOS_EXTRAS.join(', ')})
+       VALUES ($1, $2, $3, $4, $5, $6, ${CAMPOS_EXTRAS.map((_, i) => `$${i + 7}`).join(', ')})
        RETURNING id`,
-      [ctx.empresaId, novo.nome, novo.celular, novo.aviso_lgpd ? ctx.agora : null, ctx.autorId, ctx.agora],
+      [
+        ctx.empresaId,
+        novo.nome,
+        novo.celular,
+        novo.aviso_lgpd ? ctx.agora : null,
+        ctx.autorId,
+        ctx.agora,
+        ...CAMPOS_EXTRAS.map((campo) => novo[campo] ?? null),
+      ],
     );
     return { id: r.rows[0].id as string };
   } catch (err) {
@@ -95,7 +120,7 @@ export async function listarClientes(
   const truncado = r.rows.length > LIMITE_CLIENTES_NA_LISTA;
   const ultima = pagina[pagina.length - 1];
   return {
-    clientes: pagina.map(paraCliente),
+    clientes: pagina.map((l) => paraCliente(l, true)),
     truncado,
     proximo: truncado && ultima ? novoCursor([ultima.chave_ordem, ultima.id]) : null,
   };
@@ -140,16 +165,28 @@ export async function registrarAviso(c: pg.PoolClient, id: string, agora: Date):
   return { cliente: paraCliente(r.rows[0] as Linha), mudou: true };
 }
 
-/** RF-CLI-05: corrige nome e celular. Sem mudança real não grava nada (e a rota não gera auditoria). */
+/**
+ * RF-CLI-05: corrige nome, celular e os dados extras (campo ausente mantém, `null` apaga). Sem mudança real não grava
+ * nada (e a rota não gera auditoria).
+ */
 export async function editarCliente(
   c: pg.PoolClient,
   id: string,
   novo: ClienteEditar,
 ): Promise<{ cliente: Cliente; mudou: boolean }> {
   const atual = await travar(c, id);
-  if (atual.nome === novo.nome && atual.celular === novo.celular) return { cliente: paraCliente(atual), mudou: false };
+  const extras = CAMPOS_EXTRAS.map((campo) => (novo[campo] === undefined ? atual[campo] : novo[campo]));
+  const igual =
+    atual.nome === novo.nome && atual.celular === novo.celular && CAMPOS_EXTRAS.every((campo, i) => atual[campo] === extras[i]);
+  if (igual) return { cliente: paraCliente(atual), mudou: false };
   try {
-    const r = await c.query(`UPDATE clientes SET nome = $2, celular = $3 WHERE id = $1 RETURNING ${COLUNAS}`, [id, novo.nome, novo.celular]);
+    const atribuicoes = CAMPOS_EXTRAS.map((campo, i) => `${campo} = $${i + 4}`).join(', ');
+    const r = await c.query(`UPDATE clientes SET nome = $2, celular = $3, ${atribuicoes} WHERE id = $1 RETURNING ${COLUNAS}`, [
+      id,
+      novo.nome,
+      novo.celular,
+      ...extras,
+    ]);
     return { cliente: paraCliente(r.rows[0] as Linha), mudou: true };
   } catch (err) {
     if (eRepetido(err)) throw new ErroCliente('celular_ja_cadastrado');

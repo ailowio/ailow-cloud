@@ -5,6 +5,7 @@ export * from './financeiro.js';
 export * from './produtos.js';
 export * from './etiquetas.js';
 export * from './clientes.js';
+export * from './cep.js';
 export * from './vendas.js';
 export * from './compras.js';
 export * from './pessoas.js';
