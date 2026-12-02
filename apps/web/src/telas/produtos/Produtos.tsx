@@ -106,7 +106,7 @@ function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: (
   // P02: filtros e visão ficam aqui em cima, para trocar Lista/Catálogo sem perder os filtros.
   const [filtros, setFiltros] = useState<FiltrosProdutos>({});
   const [visao, setVisao] = useVisaoProdutos();
-  // Folha aberta e contador que força a lista a buscar de novo depois de mexer no estoque.
+  // Folha aberta e contador que força a lista a buscar de novo depois de ajustar o estoque.
   const [aberto, setAberto] = useState<SkuAberto | null>(null);
   const [rodada, setRodada] = useState(0);
   const [gerenciando, setGerenciando] = useState(false);
