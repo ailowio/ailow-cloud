@@ -41,6 +41,7 @@ test('RNF-04: venda de 1 peça, cliente cadastrado, Pix, em até 8 toques', asyn
   });
 
   await page.getByRole('button', { name: 'Vendas' }).click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/C1: a Nova venda abre em Catálogo (+1 toque; o limite não muda)
   await page.getByLabel('Buscar').fill(peca.codigo);
   // A busca lista todas as variações do produto: o toque vai na que tem o código (e o saldo) escolhido.
   await page.locator('[data-toque="peca"]', { hasText: peca.codigo }).click();

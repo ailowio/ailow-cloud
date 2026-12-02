@@ -309,6 +309,7 @@ test('Venda, busca da peça: caracteres soltos, valor e código; Próxima/Anteri
   const letras = letrasDe(sufixo);
   await criarProdutosParaVenda(api, letras, sufixo);
   await abrirModulo(page, 'Vendas');
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/C1: a Nova venda abre em Catálogo
   const pecas = page.locator('[data-toque="peca"]');
   const busca = page.getByLabel('Buscar', { exact: true });
   await expect(busca).toBeVisible();
@@ -348,6 +349,7 @@ for (const tema of TEMAS) {
     const letras = letrasDe(sufixo);
     await criarProdutosParaVenda(api, letras, sufixo);
     await abrirModulo(page, 'Vendas', tema);
+    await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/C1: a Nova venda abre em Catálogo
     await page.getByLabel('Buscar', { exact: true }).fill(`zv ${letras}`);
     await expect(page.getByLabel('Itens por página')).toHaveValue('5');
     await expect(page.locator('[data-paginacao-texto]')).toHaveText('Página 1 de 4');

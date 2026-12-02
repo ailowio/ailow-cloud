@@ -16,6 +16,7 @@ export function textoDaVenda(v: Venda): string {
       quantidade: i.quantidade,
       tamanho: i.tamanho,
       cor: i.cor,
+      precoUnitarioCentavos: i.preco_unitario_centavos,
       totalCentavos: i.preco_unitario_centavos * i.quantidade,
     })),
   });
