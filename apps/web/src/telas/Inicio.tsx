@@ -234,10 +234,18 @@ function BlocoModulo(props: {
   );
   const aviso = m.id === 'pessoas' && props.avisoPonto && props.avisoPonto !== 'nenhum' ? props.avisoPonto : null;
   if (!aviso) return bloco;
-  // Selo "1" (red.9: texto branco com contraste AA); o grupo dá o nome acessível sem mudar o do botão ("Pessoas").
+  // Selo "!" (SU2; red.9: texto branco com contraste AA). O "!" é decorativo (aria-hidden): o grupo dá o nome
+  // acessível sem mudar o do botão ("Pessoas") e o leitor não repete "exclamação".
   return (
     <Box role="group" aria-label={rotuloDoIconeComAviso(aviso)} data-aviso-ponto={aviso}>
-      <Indicator label="1" color="red.9" size={22} offset={10} zIndex={2} withBorder>
+      <Indicator
+        label={<span aria-hidden="true">!</span>}
+        color="red.9"
+        size={22}
+        offset={10}
+        zIndex={2}
+        withBorder
+      >
         {bloco}
       </Indicator>
     </Box>

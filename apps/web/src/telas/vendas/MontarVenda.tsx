@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Center, SegmentedControl, Stack, Text, TextInput } from '@mantine/core';
+import { Alert, Stack, Text, TextInput } from '@mantine/core';
 import {
   IconAlertCircle,
   IconCamera,
-  IconLayoutGrid,
-  IconList,
   IconPlus,
   IconReportAnalytics,
   IconShoppingCartCheck,
@@ -18,7 +16,10 @@ import { AVISO_CORTE, avisoDeCorte, mesclarBusca } from '../../lib/busca-servido
 import { useBuscaNoServidor, useTextoComEspera } from '../../lib/useBuscaNoServidor';
 import { amostraDaCor } from '../produtos/grade';
 import { camposDoProduto } from '../produtos/busca-produto';
+import type { FiltrosProdutos } from '../produtos/filtros-produtos';
+import { BarraProdutos } from '../produtos/FiltrosProdutos';
 import { Carregando, useCarregar } from '../estados';
+import { filtrarProdutosDaVenda } from './filtro-venda';
 import { BarraCarrinho } from './BarraCarrinho';
 import { CartaoPecaVenda } from './CartaoPecaVenda';
 import {
@@ -81,6 +82,8 @@ export function MontarVenda(props: {
    * C1 (S10): abre em Catálogo; só abre direto na Lista quando chega um código a buscar (volta de Novo produto).
    */
   const [visao, setVisao] = useState<'lista' | 'catalogo'>(props.buscaInicial !== undefined ? 'lista' : 'catalogo');
+  // SU1: filtros de categoria e cor (os mesmos de Produtos); valem no Catálogo e na Lista, só em memória.
+  const [filtros, setFiltros] = useState<FiltrosProdutos>({});
   const [porPagina, setPorPagina] = useState(POR_PAGINA_PADRAO);
   const consulta = useTextoComEspera(busca, 250);
   const dono = props.perfil === 'dono';
@@ -120,15 +123,15 @@ export function MontarVenda(props: {
   const linhas = useMemo(() => {
     if (consulta === '') {
       const sugeridos = sugestoes.carga.fase === 'pronto' ? sugestoes.carga.dados.produtos : SEM_PRODUTOS;
-      return sugeridos.flatMap((p) =>
+      return filtrarProdutosDaVenda(sugeridos, filtros).flatMap((p) =>
         p.skus.map((s) => ({ key: s.id, peca: pecaDe(p, s), amostra: amostraDe(s.cor, mapaAmostra) })),
       );
     }
     const achados = mesclarBusca(todos, servidor.itens, consulta, camposDoProduto, (p) => p.id);
-    return achados.flatMap((p) =>
+    return filtrarProdutosDaVenda(achados, filtros).flatMap((p) =>
       p.skus.map((s) => ({ key: s.id, peca: pecaDe(p, s), amostra: amostraDe(s.cor, mapaAmostra) })),
     );
-  }, [todos, servidor.itens, consulta, sugestoes.carga, mapaAmostra]);
+  }, [todos, servidor.itens, consulta, sugestoes.carga, mapaAmostra, filtros]);
   const pag = usePaginacao(linhas, porPagina);
   const carregando =
     (busca.trim() !== '' && (carga.fase === 'carregando' || busca.trim() !== consulta)) ||
@@ -209,39 +212,19 @@ export function MontarVenda(props: {
     <Stack gap="sm">
       {/* D-V3: todas as ações numa linha (Dono 4, Vendedor 3). */}
       <GradeAcoes cols={dono ? 4 : 3} densidade="compacta" acoes={acoes} />
-      <SegmentedControl
-        fullWidth
-        size="md"
-        className="ailow-visao"
-        aria-label="Visão das peças"
-        value={visao}
-        onChange={(v) => setVisao(v as 'lista' | 'catalogo')}
-        color="var(--ailow-acao)"
-        style={{ '--sc-label-color': 'var(--ailow-sobre-acao)' }}
-        styles={{ label: { minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
-        data={[
-          {
-            value: 'lista',
-            label: (
-              <Center style={{ gap: 8 }}>
-                <IconList size={18} stroke={1.75} aria-hidden />
-                <span>Lista</span>
-              </Center>
-            ),
-          },
-          {
-            value: 'catalogo',
-            label: (
-              <Center style={{ gap: 8 }}>
-                <IconLayoutGrid size={18} stroke={1.75} aria-hidden />
-                <span>Catálogo</span>
-              </Center>
-            ),
-          },
-        ]}
-      />
+      {/* SU1: a mesma barra Catálogo | Lista | Filtros de Produtos (importada de lá, com o mesmo painel de filtros). */}
+      <BarraProdutos api={props.api} visao={visao} aoMudarVisao={setVisao} filtros={filtros} aoMudarFiltros={setFiltros} />
       {visao === 'catalogo' && (
-        <WizardCatalogo embutido aberto api={props.api} aoFechar={() => setVisao('lista')} aoEscolher={entrar} />
+        // Filtro novo recomeça o assistente na categoria (o passo atual pode ter deixado de existir).
+        <WizardCatalogo
+          key={`${filtros.categoria?.id ?? ''}|${filtros.cor ?? ''}`}
+          embutido
+          aberto
+          api={props.api}
+          aoFechar={() => setVisao('lista')}
+          aoEscolher={entrar}
+          filtros={filtros}
+        />
       )}
       {visao === 'lista' && (
         <>
