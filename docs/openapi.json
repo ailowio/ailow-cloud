@@ -15449,6 +15449,96 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "a_receber": {
+                      "type": "object",
+                      "properties": {
+                        "pedidos": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "total_centavos": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "pedidos",
+                        "total_centavos"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "pedidos_lista": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "numero": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "rascunho",
+                              "enviado",
+                              "recebido"
+                            ]
+                          },
+                          "total_centavos": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "fornecedor_nome": {
+                            "type": "string"
+                          },
+                          "criado_em": {
+                            "type": "string"
+                          },
+                          "enviado_em": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "recebido_em": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "itens_linhas": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "itens_pecas": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "numero",
+                          "status",
+                          "total_centavos",
+                          "fornecedor_nome",
+                          "criado_em",
+                          "enviado_em",
+                          "recebido_em"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -15456,7 +15546,9 @@
                     "data",
                     "pedidos",
                     "total_centavos",
-                    "por_fornecedor"
+                    "por_fornecedor",
+                    "a_receber",
+                    "pedidos_lista"
                   ],
                   "additionalProperties": false
                 }
@@ -15627,6 +15719,16 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "itens_linhas": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "itens_pecas": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
                           }
                         },
                         "required": [

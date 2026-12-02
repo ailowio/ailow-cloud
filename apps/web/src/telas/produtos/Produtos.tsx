@@ -1,12 +1,10 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Stack, Text, TextInput } from '@mantine/core';
-import { IconAlertTriangle, IconListDetails, IconPlus, IconQrcode, IconSearch, IconSettings } from '@tabler/icons-react';
+import { IconSearch } from '@tabler/icons-react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import type { Perfil, Produto } from '@ailow/shared';
 import { useSairDoAssistente, useVoltar } from '../../componentes/navegacao';
 import type { Api, ConsultaProdutos } from '../../api/endpoints';
-import { EstadoVazio } from '../../componentes';
-import { GradeAcoes } from '../../componentes/GradeAcoes';
 import { Paginacao, usePaginacao } from '../../componentes/Paginacao';
 import { AVISO_CORTE, avisoDeCorte, mesclarBusca } from '../../lib/busca-servidor';
 import { useBuscaNoServidor } from '../../lib/useBuscaNoServidor';
@@ -15,16 +13,18 @@ import { useMaisPaginas } from '../../lib/useMaisPaginas';
 import { CarregarMais } from '../../componentes/CarregarMais';
 import { Moldura } from '../Moldura';
 import { AbaixoDoMinimo } from './AbaixoDoMinimo';
+import { AcoesProdutos } from './AcoesProdutos';
 import { PRODUTOS_POR_PAGINA, camposDoProduto } from './busca-produto';
 import { CartaoProduto } from './CartaoProduto';
 import { CatalogoProdutos } from './CatalogoProdutos';
 import { DetalheProduto } from './DetalheProduto';
 import { Etiquetas } from './Etiquetas';
 import { type FiltrosProdutos, consultaDosFiltros, quantosFiltros } from './filtros-produtos';
-import { BarraProdutos, type VisaoProdutos, useVisaoProdutos } from './FiltrosProdutos';
+import { BarraProdutos, type VisaoProdutos } from './FiltrosProdutos';
 import { GerenciarProdutos } from './GerenciarProdutos';
 import { NovoProduto } from './NovoProduto';
 import { abaDaConsulta } from './rotulos';
+import { VazioProdutos } from './VazioProdutos';
 import { type SkuAberto, SkuFolha } from './SkuFolha';
 
 const SEM_PRODUTOS: Produto[] = [];
@@ -50,7 +50,8 @@ export function Produtos(props: { api: Api; perfil: Perfil; aoVoltar: () => void
   const sair = useSairDoAssistente('/produtos');
   const [busca, setBusca] = useState('');
   const dono = props.perfil === 'dono';
-  const [visao] = useVisaoProdutos();
+  // S25 (A7/B8): como a Nova venda, abre em Catálogo e só em memória; um código a buscar (volta de Novo produto) abre a Lista.
+  const [visao, setVisao] = useState<VisaoProdutos>('catalogo');
   // PR09: com uma categoria do Catálogo aberta, a seta recua um nível (como o Voltar do sistema) em vez de sair.
   const estado = useLocation().state as { catalogoCategoria?: string } | null;
   const nivelCatalogo = visao === 'catalogo' && vista === 'lista' && estado?.catalogoCategoria !== undefined;
@@ -75,6 +76,7 @@ export function Produtos(props: { api: Api; perfil: Perfil; aoVoltar: () => void
           aoCancelar={() => sair()}
           aoTerminar={(codigo) => {
             setBusca(codigo ?? '');
+            if (codigo) setVisao('lista');
             sair();
           }}
         />
@@ -91,6 +93,8 @@ export function Produtos(props: { api: Api; perfil: Perfil; aoVoltar: () => void
         api={props.api}
         dono={dono}
         buscaInicial={busca}
+        visao={visao}
+        aoMudarVisao={setVisao}
         aoNovo={() => navigate('/produtos/novo')}
         aoEtiquetas={() => navigate('/produtos/etiquetas')}
       />
@@ -98,14 +102,22 @@ export function Produtos(props: { api: Api; perfil: Perfil; aoVoltar: () => void
   );
 }
 
-function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: () => void; aoEtiquetas: () => void }) {
+function Lista(props: {
+  api: Api;
+  dono: boolean;
+  buscaInicial: string;
+  visao: VisaoProdutos;
+  aoMudarVisao: (v: VisaoProdutos) => void;
+  aoNovo: () => void;
+  aoEtiquetas: () => void;
+}) {
   const [texto, setTexto] = useState(props.buscaInicial);
   const [busca, setBusca] = useState(props.buscaInicial);
   const consulta = useLocation().search;
   const [aba, setAba] = useState<Aba>(() => abaDaConsulta(consulta));
-  // P02: filtros e visão ficam aqui em cima, para trocar Lista/Catálogo sem perder os filtros.
+  // P02: os filtros ficam aqui em cima, para trocar Lista/Catálogo sem perdê-los.
   const [filtros, setFiltros] = useState<FiltrosProdutos>({});
-  const [visao, setVisao] = useVisaoProdutos();
+  const { visao, aoMudarVisao: setVisao } = props;
   // Folha aberta e contador que força a lista a buscar de novo depois de ajustar o estoque.
   const [aberto, setAberto] = useState<SkuAberto | null>(null);
   const [rodada, setRodada] = useState(0);
@@ -120,21 +132,7 @@ function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: (
   return (
     <Stack gap="md">
       {props.dono && (
-        // UXM-10: menu em ícones. B7 (D-G12): 4 colunas numa linha, mesma grade compacta de Vendas.
-        // "Chegou mercadoria" e "Ajustar estoque" ficam no pop-up de cada produto.
-        <GradeAcoes
-          cols={4}
-          densidade="compacta"
-          acoes={[
-            { id: 'novo', rotulo: 'Novo produto', icone: <IconPlus size={32} stroke={1.75} />, aoTocar: props.aoNovo },
-            { id: 'etiquetas', rotulo: 'Etiquetas', icone: <IconQrcode size={32} stroke={1.75} />, aoTocar: props.aoEtiquetas },
-            aba === 'todos'
-              ? { id: 'baixo', rotulo: 'Abaixo do mínimo', icone: <IconAlertTriangle size={32} stroke={1.75} />, aoTocar: () => setAba('baixo') }
-              : { id: 'todos', rotulo: 'Todos os produtos', icone: <IconListDetails size={32} stroke={1.75} />, aoTocar: () => setAba('todos') },
-            // PR08 (D-P8): categorias, tamanhos, cores e eixos num lugar só.
-            { id: 'gerenciar', rotulo: 'Gerenciar produtos', icone: <IconSettings size={32} stroke={1.75} />, aoTocar: () => setGerenciando(true) },
-          ]}
-        />
+        <AcoesProdutos aba={aba} aoMudarAba={setAba} aoNovo={props.aoNovo} aoEtiquetas={props.aoEtiquetas} aoGerenciar={() => setGerenciando(true)} />
       )}
       {gerenciando && (
         <GerenciarProdutos
@@ -148,6 +146,8 @@ function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: (
 
       {aba === 'todos' ? (
         <>
+          {/* Mesma ordem da Nova venda: alternância Lista | Catálogo e, abaixo, a busca. */}
+          <BarraProdutos api={props.api} visao={visao} aoMudarVisao={setVisao} filtros={filtros} aoMudarFiltros={setFiltros} />
           <TextInput
             size="lg"
             aria-label="Buscar produto"
@@ -158,7 +158,6 @@ function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: (
             value={texto}
             onChange={(e) => setTexto(e.currentTarget.value)}
           />
-          <BarraProdutos api={props.api} visao={visao} aoMudarVisao={setVisao} filtros={filtros} aoMudarFiltros={setFiltros} />
           {/* Filtro novo = lista nova: a 1ª página, o "Carregar mais" e a busca no servidor vêm já filtrados. */}
           <ListaProdutos
             key={`${rodada}|${filtros.categoria?.id ?? ''}|${filtros.cor ?? ''}`}
@@ -247,22 +246,7 @@ function ListaProdutos(props: {
   let conteudo: ReactNode;
   let rodape: ReactNode = null;
   if (produtos.length === 0) {
-    if (props.busca !== '') {
-      conteudo = <EstadoVazio titulo="Nada encontrado" texto="Tente outro pedaço do nome, o código da peça ou o preço (ex.: 89,90)." />;
-    } else if (props.filtrada) {
-      conteudo = <EstadoVazio titulo="Nada encontrado" texto="Nenhum produto com esses filtros. Toque em Limpar filtros para ver todos." />;
-    } else if (props.dono) {
-      conteudo = (
-        <EstadoVazio
-          titulo="Nenhum produto ainda"
-          texto="Cadastre o primeiro produto: tamanhos, cores, preço e quantas peças você tem."
-          acao="Novo produto"
-          onAcao={props.aoNovo}
-        />
-      );
-    } else {
-      conteudo = <EstadoVazio titulo="Nenhum produto ainda" texto="Quando o Dono cadastrar os produtos, eles aparecem aqui." />;
-    }
+    conteudo = <VazioProdutos busca={props.busca} filtrada={props.filtrada} dono={props.dono} aoNovo={props.aoNovo} />;
   } else {
     conteudo = (
       <Stack gap="sm">

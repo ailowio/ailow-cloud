@@ -65,6 +65,7 @@ for (const tema of TEMAS) {
     expect(prod.rolagemH, 'página rola na horizontal').toBeLessThanOrEqual(0);
 
     // Folha do SKU: card de custo.
+    await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
     await page.getByLabel('Buscar produto').fill(nome);
     await page.locator('.ailow-cartao', { hasText: nome }).first().click();
     const detalhe = page.getByRole('dialog', { name: 'Produto', exact: true });

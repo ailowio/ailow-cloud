@@ -1,5 +1,7 @@
 // Regras puras de Compras (S11, RF-COM-03/04, RN-01/11). Sem Zod: o app web usa estas funções por `@ailow/shared/puro`.
 
+import { blocosWhatsApp, negritoWhatsApp } from './whatsapp-texto.js';
+
 const TETO_CENTAVOS = 2_000_000_000;
 
 export type TotalPedido =
@@ -30,13 +32,46 @@ export function parcelasFecham(totalCentavos: number, parcelas: number[]): Parce
   return { ok: true };
 }
 
-/** Texto do pedido para o WhatsApp do fornecedor (RF-COM-03): código, cor e quantidade. */
+function reais(centavos: number): string {
+  const inteiro = Math.floor(centavos / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `R$ ${inteiro},${String(centavos % 100).padStart(2, '0')}`;
+}
+
+// 📋 U+1F4CB (Unicode 6.0, 1 code point): o 🧾 U+1F9FE chega como "?" em aparelhos antigos (mesmo emoji do comprovante).
+const EMOJI_PEDIDO = '\u{1F4CB}';
+
+/**
+ * Texto do pedido para o WhatsApp do fornecedor (RF-COM-03, D6): um bloco por item com produto, cor, tamanho,
+ * código, quantidade × valor unitário e subtotal; total em negrito. `loja` e `data` (AAAA-MM-DD) são opcionais.
+ */
 export function textoDoPedido(p: {
   numero: number;
-  itens: { codigo: string; cor: string; quantidade: number }[];
+  loja?: string;
+  data?: string;
+  itens: {
+    codigo: string;
+    nome: string;
+    cor: string;
+    tamanho: string;
+    quantidade: number;
+    custoUnitarioCentavos: number;
+  }[];
 }): string {
-  const linhas = p.itens.map((i) => `${i.codigo} · ${i.cor} · ${i.quantidade}`);
-  return [`Pedido ${p.numero}`, ...linhas].join('\n');
+  const [ano, mes, dia] = (p.data ?? '').split('-');
+  const quando = ano && mes && dia ? `${dia}/${mes}/${ano}` : '';
+  const cabecalho = [p.loja?.trim() ?? '', quando].filter(Boolean).join(' · ');
+  const itens = p.itens.map((i) => [
+    negritoWhatsApp(i.nome.trim() || i.codigo),
+    [i.cor, i.tamanho, i.codigo].filter(Boolean).join(' · '),
+    `${i.quantidade} × ${reais(i.custoUnitarioCentavos)}`,
+    `Subtotal: ${reais(i.quantidade * i.custoUnitarioCentavos)}`,
+  ]);
+  const total = p.itens.reduce((soma, i) => soma + i.quantidade * i.custoUnitarioCentavos, 0);
+  return blocosWhatsApp([
+    [`${EMOJI_PEDIDO} ${negritoWhatsApp(`Pedido de compra ${p.numero}`)}`, cabecalho],
+    ...itens,
+    [negritoWhatsApp(`Total: ${reais(total)}`), 'Pode confirmar o recebimento deste pedido? Obrigado! \u{1F64F}'],
+  ]);
 }
 
 /** Abre a conversa do fornecedor com o pedido já escrito (RF-COM-03). WhatsApp normalizado, sem o 55. */
