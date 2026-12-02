@@ -143,6 +143,7 @@ test('produto legado com porte continua exibindo; produto sem porte não mostra 
 
   await abrirInicio(page);
   await page.getByRole('button', { name: 'Produtos' }).first().click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
   await page.getByLabel('Buscar produto').fill(comPorte);
   await expect(page.getByText(`${nomeCat} · Slim · nº`)).toBeVisible();
 

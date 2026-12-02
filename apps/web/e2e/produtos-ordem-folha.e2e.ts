@@ -14,6 +14,7 @@ async function abrirFolha(page: Page, tema: (typeof TEMAS)[number]) {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', tema);
   await page.getByRole('button', { name: 'Produtos' }).first().click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
   await page.getByLabel('Buscar produto').fill(`Peça E2E ${sufixo}`);
   await page.locator('.ailow-cartao', { hasText: `Peça E2E ${sufixo}` }).first().click();
   await page.locator(`[data-sku-codigo="${peca.codigo}"]`).click();
