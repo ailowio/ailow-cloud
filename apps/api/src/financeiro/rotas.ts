@@ -2,6 +2,7 @@ import {
   type DespesaEntrada,
   SEM_CATEGORIA,
   contasAPagarResponseSchema,
+  contasAReceberQuerySchema,
   contasAReceberResponseSchema,
   despesaEntradaSchema,
   receitaEntradaSchema,
@@ -167,24 +168,22 @@ export async function registrarRotasFinanceiro(app: FastifyInstance, deps: Deps,
     },
   );
 
-  // Contas em aberto de um sentido (saída = a pagar; entrada = a receber), por vencimento, com a situação.
-  async function contasEmAberto(s: ReturnType<typeof sessaoDe>, tipo: 'entrada' | 'saida') {
-    const quando = agora();
-    return withEmpresa(pool, s.empresaId, async (c) => {
-      const hoje = await hojeEm(c, quando);
-      // Parcela de compra: número do pedido, fornecedor e "k de n" (S20 · E1). Só leitura das tabelas de Compras,
-      // dentro do `withEmpresa` (RLS força a empresa); despesa e receita ficam com NULL nestes campos.
-      const r = await c.query(
-        `SELECT ${COLUNAS},
-                CASE WHEN lancamentos.vencimento < $1::date THEN 'vencida'
-                     WHEN lancamentos.vencimento = $1::date THEN 'hoje'
-                     WHEN lancamentos.vencimento <= $1::date + 7 THEN 'proximos_7_dias'
+  // Colunas e JOINs de leitura que enriquecem a conta com o que a originou: parcela de compra ⇒ pedido, fornecedor e
+  // "k de n" (S20 · E1); lançamento de venda ⇒ número da venda e cliente (S22 · E4). Só leitura de Compras e Vendas,
+  // dentro do `withEmpresa` (RLS força a empresa); despesa e receita ficam com NULL nestes campos.
+  // `h` = o parâmetro que traz "hoje" (ex.: '$1'), para classificar a situação pelo vencimento.
+  const colunasConta = (h: string) => `${COLUNAS},
+                CASE WHEN lancamentos.vencimento < ${h}::date THEN 'vencida'
+                     WHEN lancamentos.vencimento = ${h}::date THEN 'hoje'
+                     WHEN lancamentos.vencimento <= ${h}::date + 7 THEN 'proximos_7_dias'
                      ELSE 'depois' END AS situacao,
                 pc.numero AS pedido_numero,
                 pc.fornecedor_nome,
                 pc.parcela_numero,
-                pc.parcelas_total
-           FROM lancamentos
+                pc.parcelas_total,
+                vv.venda_numero,
+                vv.cliente_nome`;
+  const JOINS_CONTA = `
            LEFT JOIN LATERAL (
                   SELECT p.numero,
                          f.nome AS fornecedor_nome,
@@ -195,6 +194,21 @@ export async function registrarRotasFinanceiro(app: FastifyInstance, deps: Deps,
                     LEFT JOIN parcelas_pedido_compra pp ON pp.pedido_id = p.id AND pp.lancamento_id = lancamentos.id
                    WHERE lancamentos.origem_tipo = 'compra' AND p.id = lancamentos.origem_id
                 ) pc ON true
+           LEFT JOIN LATERAL (
+                  SELECT v.numero AS venda_numero, cl.nome AS cliente_nome
+                    FROM vendas v
+                    LEFT JOIN clientes cl ON cl.empresa_id = v.empresa_id AND cl.id = v.cliente_id
+                   WHERE lancamentos.origem_tipo = 'venda' AND v.id = lancamentos.origem_id
+                ) vv ON true`;
+
+  // Contas em aberto de um sentido (saída = a pagar; entrada = a receber), por vencimento, com a situação.
+  async function contasEmAberto(s: ReturnType<typeof sessaoDe>, tipo: 'entrada' | 'saida') {
+    const quando = agora();
+    return withEmpresa(pool, s.empresaId, async (c) => {
+      const hoje = await hojeEm(c, quando);
+      const r = await c.query(
+        `SELECT ${colunasConta('$1')}
+           FROM lancamentos ${JOINS_CONTA}
           WHERE status = 'aberto' AND tipo = $2
           ORDER BY lancamentos.vencimento, criado_em, id
           LIMIT ${LIMITE_LINHAS}`,
@@ -202,6 +216,26 @@ export async function registrarRotasFinanceiro(app: FastifyInstance, deps: Deps,
       );
       const linhas = r.rows as (LinhaBanco & { situacao: SituacaoConta })[];
       return { hoje, contas: linhas.map((l) => ({ ...paraLancamento(l), situacao: l.situacao })) };
+    });
+  }
+
+  // S22 · E4 (D-G9): entradas JÁ RECEBIDAS (vendas à vista e receitas manuais) cujo recebimento caiu no mês de `data`
+  // (omitido = mês de hoje, em São Paulo), mais recentes primeiro. O estorno não é recebimento (origem 'estorno').
+  async function contasRecebidas(s: ReturnType<typeof sessaoDe>, data: string | undefined) {
+    const quando = agora();
+    return withEmpresa(pool, s.empresaId, async (c) => {
+      const hoje = await hojeEm(c, quando);
+      const { de, ate } = limites('mes', data ?? hoje);
+      const r = await c.query(
+        `SELECT ${colunasConta('$4')}
+           FROM lancamentos ${JOINS_CONTA}
+          WHERE status = 'pago' AND tipo = 'entrada' AND origem_tipo <> 'estorno' AND ${NO_PERIODO}
+          ORDER BY pago_em DESC, id
+          LIMIT ${LIMITE_LINHAS}`,
+        [de, ate, FUSO, hoje],
+      );
+      const linhas = r.rows as (LinhaBanco & { situacao: SituacaoConta })[];
+      return { hoje, de, ate, contas: linhas.map((l) => ({ ...paraLancamento(l), situacao: l.situacao })) };
     });
   }
 
@@ -225,12 +259,17 @@ export async function registrarRotasFinanceiro(app: FastifyInstance, deps: Deps,
       preValidation: soDono,
       schema: {
         tags: ['financeiro'],
-        summary: 'Contas a receber em aberto (receitas manuais), por vencimento, com a situação (Dono)',
+        summary:
+          'Contas a receber (Dono): em aberto por vencimento (padrão) ou, com situacao=recebidas, as entradas já recebidas do mês, vendas inclusive',
         security: sessaoCookie,
-        response: { 200: contasAReceberResponseSchema, ...erros },
+        querystring: contasAReceberQuerySchema,
+        response: { 200: contasAReceberResponseSchema, 400: erroSchema, ...erros },
       },
     },
-    async (request) => contasEmAberto(sessaoDe(request), 'entrada'),
+    async (request) =>
+      request.query.situacao === 'recebidas'
+        ? contasRecebidas(sessaoDe(request), request.query.data)
+        : contasEmAberto(sessaoDe(request), 'entrada'),
   );
 
   // S21 · E2/E3: detalhe do que originou a parcela. Só LEITURA das tabelas de Compras e Vendas, dentro do

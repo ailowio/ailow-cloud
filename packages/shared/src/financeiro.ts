@@ -152,6 +152,9 @@ export const contaAPagarSchema = lancamentoSchema.extend({
   // Posição da parcela no pedido ("1/2"): parcela_numero de parcelas_total.
   parcela_numero: z.number().int().nullable().optional(),
   parcelas_total: z.number().int().nullable().optional(),
+  // S22 · E4: lançamento de venda traz o número da venda e o cliente (null = "Sem cliente"); demais contas: ausente/null.
+  venda_numero: z.number().int().nullable().optional(),
+  cliente_nome: z.string().nullable().optional(),
 });
 export type ContaAPagar = z.infer<typeof contaAPagarSchema>;
 export const contasAPagarResponseSchema = z.object({
@@ -160,7 +163,19 @@ export const contasAPagarResponseSchema = z.object({
   contas: z.array(contaAPagarSchema),
 });
 // Contas a receber (ADR 015): mesmo formato, só com as ENTRADAS em aberto.
-export const contasAReceberResponseSchema = contasAPagarResponseSchema;
+export const contasAReceberResponseSchema = contasAPagarResponseSchema.extend({
+  // S22 · E4 (D-G9): só com `situacao=recebidas` — o mês listado (de/ate, datas de São Paulo, inclusive).
+  de: dataSchema.optional(),
+  ate: dataSchema.optional(),
+});
+export type ContasAReceberResposta = z.infer<typeof contasAReceberResponseSchema>;
+// `abertas` (padrão) = comportamento de sempre; `recebidas` = entradas já recebidas (inclui vendas) do mês de `data`
+// (omitido = mês de hoje). Recorte mensal: a venda é diária, então um mês de recebidas é o que cabe numa tela com paginação.
+export const SITUACOES_RECEBER = ['abertas', 'recebidas'] as const;
+export const contasAReceberQuerySchema = z.object({
+  situacao: z.enum(SITUACOES_RECEBER).default('abertas'),
+  data: dataSchema.optional(),
+});
 
 // S21 · E2/E3: detalhe do que originou uma parcela (leitura). `tipo` diz qual dos blocos vem preenchido:
 // compra ⇒ `compra`; venda ⇒ `venda`; despesa/receita/estorno ⇒ só `conta` (a própria conta).

@@ -115,7 +115,12 @@ export function criarApi(c: Cliente) {
     contasAPagar: () => p<{ hoje: string; contas: ContaAPagar[] }>('GET', '/financeiro/contas-a-pagar'),
     // ADR 015: receita manual (entrada) e as contas a receber; a baixa usa `pagar`.
     novaReceita: (d: ReceitaEntrada) => p<{ id: string }>('POST', '/financeiro/receitas', d),
-    contasAReceber: () => p<{ hoje: string; contas: ContaAPagar[] }>('GET', '/financeiro/contas-a-receber'),
+    // S22 · E4: sem argumento = em aberto (como sempre); `recebidas` = entradas já recebidas do mês de `data` (vendas incluídas).
+    contasAReceber: (o?: { situacao: 'recebidas'; data?: string }) =>
+      p<{ hoje: string; contas: ContaAPagar[]; de?: string; ate?: string }>(
+        'GET',
+        o ? `/financeiro/contas-a-receber?situacao=${o.situacao}${o.data ? `&data=${o.data}` : ''}` : '/financeiro/contas-a-receber',
+      ),
     // S21 · E2/E3: pedido de compra, venda ou a própria conta que originou a parcela (leitura).
     origemDaConta: (id: string) => p<OrigemConta>('GET', `/financeiro/lancamentos/${id}/origem`),
     pagar: (id: string, forma: FormaPagamento) =>

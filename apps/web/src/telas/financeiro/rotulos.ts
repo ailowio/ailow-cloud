@@ -28,10 +28,16 @@ export const tituloLancamento = (l: { descricao: string | null; origem_tipo: Ori
 type OrigemLancamento = Lancamento['origem_tipo'];
 
 type CamposDaConta = Pick<ContaAPagar, 'descricao'> &
-  Partial<Pick<ContaAPagar, 'pedido_numero' | 'fornecedor_nome' | 'parcela_numero' | 'parcelas_total'>>;
+  Partial<
+    Pick<ContaAPagar, 'pedido_numero' | 'fornecedor_nome' | 'parcela_numero' | 'parcelas_total' | 'venda_numero' | 'cliente_nome'>
+  >;
 
-/** S20 · E1: parcela de compra = "Pedido N · Fornecedor X"; despesa e receita manuais seguem com a descrição. */
+/**
+ * S20 · E1: parcela de compra = "Pedido N · Fornecedor X". S22 · E4: lançamento de venda = "Venda N · Cliente"
+ * (sem cliente: "Sem cliente"). Despesa e receita manuais seguem com a descrição.
+ */
 export function tituloDaConta(c: CamposDaConta): string {
+  if (c.venda_numero != null) return `Venda ${c.venda_numero} · ${c.cliente_nome ?? 'Sem cliente'}`;
   if (c.pedido_numero == null) return c.descricao ?? 'Conta';
   return c.fornecedor_nome ? `Pedido ${c.pedido_numero} · ${c.fornecedor_nome}` : `Pedido ${c.pedido_numero}`;
 }
