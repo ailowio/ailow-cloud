@@ -1,4 +1,5 @@
 import type { FormaPagamento } from '@ailow/shared';
+import { dividirEmParcelas } from '@ailow/shared/puro';
 import { centavosParaTexto, formatarReais, reaisParaCentavos } from '../../lib/dinheiro';
 import { FORMAS } from './rotulos';
 
@@ -57,31 +58,42 @@ export function pagamentosDaVenda(
 }
 
 /** "Adicionar outra forma": a 1ª linha leva a forma já escolhida; a 2ª, a primeira forma diferente. */
-export function iniciarDivisao(forma: FormaPagamento | null, novoId: () => string): LinhaDivisao[] {
+export function iniciarDivisao(forma: FormaPagamento | null, novoId: () => string, total?: number): LinhaDivisao[] {
   const primeira = forma ?? 'dinheiro';
   const segunda = FORMAS.find((f) => f !== primeira) as FormaPagamento;
-  return [
-    { id: novoId(), forma: primeira, texto: '' },
-    { id: novoId(), forma: segunda, texto: '' },
-  ];
-}
-
-/** "Adicionar outra forma" no modo dividido: a última linha em branco fixa o valor sugerido e entra uma nova (forma ainda não usada). */
-export function adicionarLinha(total: number, linhas: LinhaDivisao[], novoId: () => string): LinhaDivisao[] {
-  const r = resumoDivisao(total, linhas);
-  const fixadas = linhas.map((l, i) =>
-    l.texto.trim() === '' && r.valores[i] !== null && r.valores[i]! >= 1 ? { ...l, texto: centavosParaTexto(r.valores[i]!) } : l,
+  return redividir(
+    [
+      { id: novoId(), forma: primeira, texto: '' },
+      { id: novoId(), forma: segunda, texto: '' },
+    ],
+    total,
   );
-  const livre = FORMAS.find((f) => !linhas.some((l) => l.forma === f)) ?? FORMAS[0]!;
-  return [...fixadas, { id: novoId(), forma: livre, texto: '' }];
 }
 
-/** Remove a linha; sobrando só 1, volta ao caminho de 1 forma (que passa a levar o total). */
+/**
+ * S19 (A6/C6, D-G19): ao ACRESCENTAR ou REMOVER uma forma, o total é redividido igualmente entre TODAS as linhas
+ * (`dividirEmParcelas`: resto de centavos na última). Um valor editado à mão vale só até a próxima inclusão/remoção.
+ * Sem total (ou total inválido) as linhas ficam como estão.
+ */
+function redividir(linhas: LinhaDivisao[], total: number | undefined): LinhaDivisao[] {
+  if (total === undefined || !Number.isSafeInteger(total) || total < 0 || linhas.length === 0) return linhas;
+  const partes = dividirEmParcelas(total, linhas.length);
+  return linhas.map((l, i) => ({ ...l, texto: centavosParaTexto(partes[i]!) }));
+}
+
+/** "Adicionar outra forma" no modo dividido: entra uma linha nova (forma ainda não usada) e o total é redividido entre todas. */
+export function adicionarLinha(total: number, linhas: LinhaDivisao[], novoId: () => string): LinhaDivisao[] {
+  const livre = FORMAS.find((f) => !linhas.some((l) => l.forma === f)) ?? FORMAS[0]!;
+  return redividir([...linhas, { id: novoId(), forma: livre, texto: '' }], total);
+}
+
+/** Remove a linha; sobrando só 1, volta ao caminho de 1 forma (que passa a levar o total); com 2+, redivide o total. */
 export function removerLinha(
   linhas: LinhaDivisao[],
   id: string,
+  total?: number,
 ): { linhas: LinhaDivisao[] | null; forma: FormaPagamento | null } {
   const resto = linhas.filter((l) => l.id !== id);
   if (resto.length <= 1) return { linhas: null, forma: resto[0]?.forma ?? null };
-  return { linhas: resto, forma: null };
+  return { linhas: redividir(resto, total), forma: null };
 }
