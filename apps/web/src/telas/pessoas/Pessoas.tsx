@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Button, Group, Stack, Text } from '@mantine/core';
-import { IconChartBar, IconHistory, IconLogin2, IconLogout2, IconCircleCheck, IconUsers } from '@tabler/icons-react';
+import { IconBellRinging, IconChartBar, IconHistory, IconLogin2, IconLogout2, IconCircleCheck, IconUsers } from '@tabler/icons-react';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import type { Marca, PontoEstado } from '@ailow/shared';
-import { diaDoPonto } from '@ailow/shared/puro';
+import { diaDoPonto, type AvisoDePonto } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
 import type { ErroApi } from '../../api/cliente';
 import { GradeAcoes } from '../../componentes/GradeAcoes';
@@ -14,6 +14,7 @@ import { useAcao } from '../config/comum';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
 import { Moldura } from '../Moldura';
 import { AdicionarPonto } from './AdicionarPonto';
+import { TEXTO_DO_AVISO, avisarPontoBatido, useAvisoDePonto } from './aviso-ponto';
 import { HistoricoPontos } from './HistoricoPontos';
 import { RelatorioPontos } from './RelatorioPontos';
 
@@ -100,15 +101,18 @@ function Menu(props: { api: Api; dono: boolean }) {
   // Cada batida muda o botão: a versão faz o estado ser buscado de novo.
   const [versao, setVersao] = useState(0);
   const [batida, setBatida] = useState<Marca | null>(null);
+  const aviso = useAvisoDePonto(props.api);
   return (
     <Stack gap="xl">
       <Stack gap="md">
+        {aviso !== 'nenhum' && <AvisoDePontoNaTela aviso={aviso} />}
         <BaterPonto
           key={`ponto-${versao}`}
           api={props.api}
           aoBater={(m) => {
             setBatida(m);
             setVersao((v) => v + 1);
+            avisarPontoBatido();
           }}
         />
         {batida && <ConfirmacaoDaBatida marca={batida} aoVer={() => navigate('/pessoas/historico')} />}
@@ -123,6 +127,18 @@ function Menu(props: { api: Api; dono: boolean }) {
         ]}
       />
     </Stack>
+  );
+}
+
+/** S27 (D-G8): o texto que explica o selo do ícone; o botão de bater ponto logo abaixo é o destaque da tela. */
+function AvisoDePontoNaTela(props: { aviso: Exclude<AvisoDePonto, 'nenhum'> }) {
+  return (
+    <Group gap="xs" wrap="nowrap" align="flex-start" className="ailow-cartao" p="md" role="status" data-aviso-ponto-tela={props.aviso}>
+      <IconBellRinging size={24} color="var(--mantine-color-red-9)" aria-hidden style={{ flexShrink: 0 }} />
+      <Text fw={700} style={{ overflowWrap: 'anywhere' }}>
+        {TEXTO_DO_AVISO[props.aviso]}
+      </Text>
+    </Group>
   );
 }
 

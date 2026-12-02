@@ -9,3 +9,4 @@ export * from './pessoas-calculos.js';
 export * from './opcoes-grade-padrao.js';
 export * from './eixos-grade-padrao.js';
 export * from './horario-comercial-calculos.js';
+export * from './aviso-ponto.js';

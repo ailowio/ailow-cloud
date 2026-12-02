@@ -1,4 +1,4 @@
-import { ActionIcon, Box, Button, Group, Stack, Text, UnstyledButton } from '@mantine/core';
+import { ActionIcon, Box, Button, Group, Indicator, Stack, Text, UnstyledButton } from '@mantine/core';
 import {
   DndContext,
   DragOverlay,
@@ -35,10 +35,12 @@ import {
 } from '@tabler/icons-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { AlertaEstoque, UsuarioPublico } from '@ailow/shared';
+import type { AvisoDePonto } from '@ailow/shared/puro';
 import { modulosPara, ordenarModulos, type Modulo } from '../acesso/modulos';
 import type { Api } from '../api/endpoints';
 import { BlocoAcao, GradeModulos, SeloEstoque } from '../componentes';
 import { Moldura } from './Moldura';
+import { rotuloDoIconeComAviso, useAvisoDePonto } from './pessoas/aviso-ponto';
 import { resumoDeRestantes, tituloDoAlerta } from './produtos/rotulos';
 
 const ICONES: Record<Modulo['id'], React.ReactNode> = {
@@ -215,10 +217,12 @@ function BlocoModulo(props: {
   modulo: Modulo;
   indice: number;
   alertaProdutos: number;
+  /** S27 (D-G8): aviso de ponto; só o ícone de Pessoas mostra. */
+  avisoPonto?: AvisoDePonto;
   aoAbrir: (m: Modulo['id']) => void;
 }) {
   const { modulo: m, indice: i } = props;
-  return (
+  const bloco = (
     <BlocoAcao
       rotulo={m.rotulo}
       icone={ICONES[m.id]}
@@ -227,6 +231,16 @@ function BlocoModulo(props: {
       emBreve={!m.pronto}
       onClick={() => props.aoAbrir(m.id)}
     />
+  );
+  const aviso = m.id === 'pessoas' && props.avisoPonto && props.avisoPonto !== 'nenhum' ? props.avisoPonto : null;
+  if (!aviso) return bloco;
+  // Selo "1" (red.9: texto branco com contraste AA); o grupo dá o nome acessível sem mudar o do botão ("Pessoas").
+  return (
+    <Box role="group" aria-label={rotuloDoIconeComAviso(aviso)} data-aviso-ponto={aviso}>
+      <Indicator label="1" color="red.9" size={22} offset={10} zIndex={2} withBorder>
+        {bloco}
+      </Indicator>
+    </Box>
   );
 }
 
@@ -242,6 +256,7 @@ export function Inicio(props: {
   const [modulos, setModulos] = useState(base);
   const [arrastandoId, setArrastandoId] = useState<Modulo['id'] | null>(null);
   const alertas = useAlertasDeEstoque(props.api, props.usuario.perfil === 'dono');
+  const avisoPonto = useAvisoDePonto(props.api);
   const total = alertas?.total ?? 0;
   const restantes = alertas ? resumoDeRestantes(total, Math.min(ITENS_NO_AVISO, alertas.itens.length)) : null;
 
@@ -323,7 +338,7 @@ export function Inicio(props: {
             <GradeModulos>
               {modulos.map((m, i) => (
                 <ModuloArrastavel key={m.id} id={m.id} arrastando={arrastandoId === m.id}>
-                  <BlocoModulo modulo={m} indice={i} alertaProdutos={total} aoAbrir={props.aoAbrir} />
+                  <BlocoModulo modulo={m} indice={i} alertaProdutos={total} avisoPonto={avisoPonto} aoAbrir={props.aoAbrir} />
                 </ModuloArrastavel>
               ))}
             </GradeModulos>
@@ -334,6 +349,7 @@ export function Inicio(props: {
                 modulo={moduloArrastado}
                 indice={Math.max(0, indiceArrastado)}
                 alertaProdutos={total}
+                avisoPonto={avisoPonto}
                 aoAbrir={() => {}}
               />
             ) : null}
