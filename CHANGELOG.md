@@ -2,6 +2,31 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/). A primeira versão publicada foi a `v1.0.0` (S14).
 
+## [1.12.0] - 2026-12-02
+
+Segunda leva da nota de voz de 01/12 (plano `docs/planos/aprimoramentos-geral-2026-12-01/`): Compras com a experiência da venda e o mesmo buscador de peças no app inteiro. Sem migração. OpenAPI MINOR (compatível): campos opcionais `itens_linhas`/`itens_pecas` em `GET /compras`, `a_receber` e `pedidos_lista` em `GET /compras/relatorio`.
+
+### Compras — novo pedido
+- Sem fornecedor, o card **Cadastrar fornecedor** é um botão: cadastra e volta ao pedido com ele escolhido.
+- Peças do pedido com o **Catálogo (padrão) e a Lista da Nova venda**, o mesmo card (com o custo), todas as peças alcançáveis (antes só 6), inclusive as sem estoque.
+- **Carrinho do pedido** com barra de itens e total e resumo com quantidade, como na venda.
+- **Rascunho** no aparelho: sair e voltar oferece "Continuar de onde parou" ou "Começar de novo".
+- **Confira e salve editável:** trocar a variação (cor/tamanho) do item, quantidade e custo, com subtotal e total ao vivo.
+
+### Compras — depois do pedido
+- Mensagem ao fornecedor no WhatsApp **descritiva**: produto, cor, tamanho, referência, quantidade, valor e total, no mesmo formato do comprovante.
+- **Ficha do pedido** com os itens completos; cards de pedido (nº, fornecedor, itens/peças, total, status) e de fornecedor no novo estilo.
+- Relatório de compras mostra também os pedidos **enviados** (selo "A receber") e tocar abre a ficha.
+- Receber pedido: acrescentar ou remover parcela **divide o total sozinho** (R$ 96 em 2 = 48 + 48).
+
+### Produtos, Vendas e Clientes
+- Produtos abre no **Catálogo** e segue a Nova venda (mesma alternância, mesmo assistente por categoria, mesmo card na Lista).
+- Alternância Lista | Catálogo da Nova venda com **contraste AA** no tema escuro.
+- Clientes: **Editar** com ícone e **"Cliente desde"** na ficha.
+
+### Testes
+- E2E estáveis: `busca-paginacao` (debounce da busca e tela anterior ainda na tela), canário de arrastar do Início (ordem salva carregada depois), specs de Compras e Pessoas sem depender de posição.
+
 ## [1.11.0] - 2026-12-02
 
 Aprimoramentos gerais da nota de voz de 01/12 (noite), módulo a módulo (plano `docs/planos/aprimoramentos-geral-2026-12-01/`). **1 migração** (só acréscimo, expand): `20261202130000_horario-comercial`. OpenAPI MINOR (compatível): `GET /financeiro/lancamentos/{id}/origem`, `GET`/`PUT /empresa/horario-comercial`, parâmetros `situacao` e `data` em `/financeiro/contas-a-receber`, campos opcionais novos. ADR 022.
