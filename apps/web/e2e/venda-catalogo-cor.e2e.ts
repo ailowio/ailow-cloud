@@ -71,9 +71,8 @@ test('H1: produto novo de 2 eixos (tamanho, cor): cor adiciona, volta à categor
   await expect(page.getByText('1 × R$')).toHaveCount(1);
 });
 
-// FIXME (S13/H1, bug confirmado): vermelho porque GET /produtos não devolve `sku.eixos` (módulo Produtos da API, fora
-// do escopo de Vendas). Reativar (`test(`) quando a API expuser os eixos; o assistente já sabe usá-los.
-test.fixme('H1: produto novo com 3 eixos (tamanho, cor, modelagem): o último eixo adiciona a variação certa', async ({ page }) => {
+// S13/H1: era vermelho porque GET /produtos não devolvia `sku.eixos`; a S13b passou a devolvê-los (reativado).
+test('H1: produto novo com 3 eixos (tamanho, cor, modelagem): o último eixo adiciona a variação certa', async ({ page }) => {
   test.setTimeout(120_000);
   const api = await entrarComoDono(page);
   const s = sufixoUnico();
@@ -122,14 +121,17 @@ test.fixme('H1: produto novo com 3 eixos (tamanho, cor, modelagem): o último ei
   expect(doTeste.skus[0]!.eixos?.map((x) => x.slug)).toEqual(['tamanho', 'cor', eixo.slug]);
 
   const assistente = await abrirCatalogo(page);
+  const barra = page.getByTestId('barra-carrinho');
   const adicionar = async (tamanho: string, c: string, modelagem: string) => {
+    const antes = (await barra.count()) > 0 ? ((await barra.textContent()) ?? '') : null;
     await assistente.getByRole('button', { name: nomeCat }).click();
     await assistente.getByRole('button', { name: nomeProduto }).click();
     await assistente.getByRole('button', { name: tamanho, exact: true }).click();
     await assistente.getByRole('button', { name: new RegExp(`^${c}`) }).click();
-    // Escolher a cor NÃO adiciona: ainda falta a modelagem (3º eixo).
+    // Escolher a cor NÃO adiciona: ainda falta a modelagem (3º eixo); o carrinho fica como estava.
     await expect(assistente).toHaveAttribute('data-wizard-catalogo', `eixo:${eixo.slug}`);
-    await expect(page.getByTestId('barra-carrinho')).toHaveCount(0);
+    if (antes === null) await expect(barra).toHaveCount(0);
+    else await expect(barra).toHaveText(antes);
     await assistente.getByRole('button', { name: new RegExp(`^${modelagem}`) }).click();
   };
 

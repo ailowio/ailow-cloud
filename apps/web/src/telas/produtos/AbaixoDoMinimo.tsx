@@ -1,9 +1,11 @@
-import { Badge, Group, Stack, Text, UnstyledButton } from '@mantine/core';
+import { Badge, Group, Stack, Text } from '@mantine/core';
 import type { Api } from '../../api/endpoints';
 import { EstadoVazio } from '../../componentes';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
+import { caracteristicasDoSku } from '../vendas/carrinho';
+import { CartaoPecaVenda } from '../vendas/CartaoPecaVenda';
 import type { SkuAberto } from './SkuFolha';
-import { linhaDoAlerta, tituloDoAlerta } from './rotulos';
+import { tituloDoAlerta } from './rotulos';
 
 export function AbaixoDoMinimo(props: { api: Api; aoAbrir: (s: SkuAberto) => void }) {
   const { carga, tentarDeNovo } = useCarregar(() => props.api.alertasEstoque());
@@ -21,25 +23,27 @@ export function AbaixoDoMinimo(props: { api: Api; aoAbrir: (s: SkuAberto) => voi
         </Badge>
       </Group>
       {itens.map((i) => (
-        <UnstyledButton
+        // Mesmo card da Nova venda (S16 · B4 · D-G16): sem preço e sem stepper; o selo mostra o saldo e a linha "Mínimo", o alvo.
+        <CartaoPecaVenda
           key={i.sku_id}
-          className="ailow-bloco"
-          mih={56}
-          p="sm"
-          w="100%"
-          onClick={() =>
+          peca={{
+            skuId: i.sku_id,
+            codigo: i.codigo,
+            nome: i.produto,
+            detalhe: `${i.tamanho} · ${i.cor}`,
+            caracteristicas: [
+              ...caracteristicasDoSku({ tamanho: i.tamanho, cor: i.cor }),
+              { rotulo: 'Mínimo', valor: String(i.estoque_minimo) },
+            ],
+            estoque: i.estoque,
+            estoqueMinimo: i.estoque_minimo,
+          }}
+          qtdNoCarrinho={0}
+          aoMudarQtd={() => {}}
+          aoTocar={() =>
             props.aoAbrir({ id: i.sku_id, codigo: i.codigo, produto: i.produto, tamanho: i.tamanho, cor: i.cor, estoque: i.estoque, estoque_minimo: i.estoque_minimo })
           }
-        >
-          <Stack gap={2}>
-            <Text fw={600} style={{ overflowWrap: 'anywhere' }}>
-              {linhaDoAlerta(i)}
-            </Text>
-            <Text size="xs" c="dimmed" ff="monospace">
-              {i.codigo}
-            </Text>
-          </Stack>
-        </UnstyledButton>
+        />
       ))}
       {total > itens.length && <Text size="sm" c="dimmed">Mostrando os {itens.length} mais urgentes de {total}.</Text>}
     </Stack>

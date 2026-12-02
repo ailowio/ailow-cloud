@@ -6,6 +6,7 @@ import {
   type ProdutoEditar,
   type ProdutoNovo,
   type Sku,
+  type SkuEixoValor,
   LIMITE_SUGESTOES_VENDA,
   atribuirCodigosDeCor,
   chaveCor,
@@ -264,6 +265,44 @@ const COLUNAS_SKU_DONO = `${COLUNAS_SKU_BASE}, s.estoque_minimo, s.custo_centavo
   coalesce(s.custo_centavos, (SELECT pc.custo_centavos FROM produtos pc WHERE pc.id = s.produto_id)) AS custo_efetivo_centavos`;
 
 /**
+ * S13b · H1: valores de eixo de cada SKU (ADR 019/020), numa consulta só para todos os ids (sem N+1). Só leitura de
+ * `sku_valores`; a RLS da transação do chamador já isola a empresa. A ordem é a da categoria do produto
+ * (`categoria_eixos.seq`); um eixo que saiu da categoria depois fica por último. SKU sem valores (legado) não aparece
+ * no mapa: o contrato deixa `eixos` ausente e o cliente cai em tamanho/cor das colunas. Não é dado de custo: vale para
+ * o Vendedor também (RF-PRO-07).
+ */
+async function eixosDosSkus(c: pg.PoolClient, skuIds: string[]): Promise<Map<string, SkuEixoValor[]>> {
+  const porSku = new Map<string, SkuEixoValor[]>();
+  if (skuIds.length === 0) return porSku;
+  const r = await c.query(
+    `SELECT sv.sku_id, e.slug, e.nome AS eixo_nome, v.nome AS valor
+       FROM sku_valores sv
+       JOIN skus s ON s.id = sv.sku_id
+       JOIN produtos p ON p.id = s.produto_id
+       JOIN eixos_grade e ON e.id = sv.eixo_id
+       JOIN valores_eixo v ON v.id = sv.valor_id
+       LEFT JOIN categoria_eixos ce ON ce.categoria_id = p.categoria_id AND ce.eixo_id = sv.eixo_id
+      WHERE sv.sku_id = ANY($1::uuid[])
+      ORDER BY sv.sku_id, ce.seq NULLS LAST, e.slug`,
+    [skuIds],
+  );
+  for (const x of r.rows as { sku_id: string; slug: string; eixo_nome: string; valor: string }[]) {
+    const lista = porSku.get(x.sku_id) ?? [];
+    lista.push({ slug: x.slug, nome: x.eixo_nome, valor: x.valor });
+    porSku.set(x.sku_id, lista);
+  }
+  return porSku;
+}
+
+/** Acrescenta `eixos` aos SKUs que têm valores de eixo (os legados ficam como estão). */
+function comEixos(skus: Sku[], eixos: Map<string, SkuEixoValor[]>): Sku[] {
+  return skus.map((s) => {
+    const e = eixos.get(s.id);
+    return e ? { ...s, eixos: e } : s;
+  });
+}
+
+/**
  * Lista os produtos ativos, com os SKUs. `q` busca por nome (sem acento nem caixa), por código do SKU e por preço
  * ("89,90" exato; "89" a faixa de R$ 89,00 a R$ 89,99). O Vendedor recebe produto, preço e estoque, sem custo.
  */
@@ -322,9 +361,14 @@ export async function listarProdutos(
     `SELECT ${dono ? COLUNAS_SKU_DONO : COLUNAS_SKU_BASE} FROM skus s WHERE s.produto_id = ANY($1::uuid[])`,
     [linhas.map((l) => l.id)],
   );
+  const eixos = await eixosDosSkus(
+    c,
+    skus.rows.map((r) => r.id as string),
+  );
   const porProduto = new Map<string, Sku[]>();
   for (const r of skus.rows) {
-    const { produto_id, ...sku } = r as Sku & { produto_id: string };
+    const { produto_id, ...resto } = r as Sku & { produto_id: string };
+    const [sku] = comEixos([resto], eixos) as [Sku];
     porProduto.set(produto_id, [...(porProduto.get(produto_id) ?? []), sku]);
   }
   const ordenar = (a: Sku, b: Sku) => compararTamanhos(a.tamanho, b.tamanho) || a.cor.localeCompare(b.cor);
@@ -474,7 +518,8 @@ export async function sugestoesParaVenda(c: pg.PoolClient, perfil: Perfil): Prom
   const skus = await c.query(`SELECT ${dono ? COLUNAS_SKU_DONO : COLUNAS_SKU_BASE} FROM skus s WHERE s.id = ANY($1::uuid[])`, [
     escolhidos,
   ]);
-  const skuPorId = new Map((skus.rows as Sku[]).map((s) => [s.id, s]));
+  const eixosSugeridos = await eixosDosSkus(c, escolhidos);
+  const skuPorId = new Map(comEixos(skus.rows as Sku[], eixosSugeridos).map((s) => [s.id, s]));
   const ordem = new Map(escolhidos.map((id, i) => [id, i]));
   const porProduto = new Map<string, { produto: Omit<Produto, 'skus'>; skus: Sku[] }>();
 
