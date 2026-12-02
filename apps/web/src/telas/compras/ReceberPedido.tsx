@@ -7,6 +7,7 @@ import { hojeEmSaoPaulo } from '../../lib/datas';
 import {
   MSG_PARCELAS,
   montarParcelasParaApi,
+  redividirParcelas,
   resumoContasAPagar,
   somarMesesIso,
   type LinhaParcela,
@@ -74,7 +75,14 @@ export function ReceberPedido(props: {
               h={48}
               variant="default"
               disabled={props.pendente}
-              onClick={() => setLinhas((lista) => lista.filter((x) => x.id !== l.id))}
+              onClick={() =>
+                setLinhas((lista) =>
+                  redividirParcelas(
+                    props.totalCentavos,
+                    lista.filter((x) => x.id !== l.id),
+                  ),
+                )
+              }
             >
               Remover parcela
             </Button>
@@ -89,15 +97,17 @@ export function ReceberPedido(props: {
         variant="default"
         disabled={props.pendente}
         onClick={() =>
-          setLinhas((lista) => [
-            ...lista,
-            {
-              id: crypto.randomUUID(),
-              valorTexto: '',
-              // API exige vencimentos distintos (pedidoReceberSchema).
-              vencimento: somarMesesIso(hojeEmSaoPaulo(), lista.length),
-            },
-          ])
+          setLinhas((lista) =>
+            redividirParcelas(props.totalCentavos, [
+              ...lista,
+              {
+                id: crypto.randomUUID(),
+                valorTexto: '',
+                // API exige vencimentos distintos (pedidoReceberSchema).
+                vencimento: somarMesesIso(hojeEmSaoPaulo(), lista.length),
+              },
+            ]),
+          )
         }
       >
         Adicionar parcela

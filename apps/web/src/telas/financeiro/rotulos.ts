@@ -1,4 +1,4 @@
-import type { FormaPagamento, Lancamento, SituacaoConta, TipoCategoria } from '@ailow/shared';
+import type { ContaAPagar, FormaPagamento, Lancamento, SituacaoConta, TipoCategoria } from '@ailow/shared';
 import { mensagemGenerica } from '../../acesso/mensagens';
 import type { ErroApi } from '../../api/cliente';
 
@@ -27,7 +27,34 @@ export const tituloLancamento = (l: { descricao: string | null; origem_tipo: Ori
 
 type OrigemLancamento = Lancamento['origem_tipo'];
 
-const ROTULOS_SITUACAO: Record<SituacaoConta, string> = {
+type CamposDaConta = Pick<ContaAPagar, 'descricao'> &
+  Partial<
+    Pick<ContaAPagar, 'pedido_numero' | 'fornecedor_nome' | 'parcela_numero' | 'parcelas_total' | 'venda_numero' | 'cliente_nome'>
+  >;
+
+/**
+ * S20 · E1: parcela de compra = "Pedido N · Fornecedor X". S22 · E4: lançamento de venda = "Venda N · Cliente"
+ * (sem cliente: "Sem cliente"). Despesa e receita manuais seguem com a descrição.
+ */
+export function tituloDaConta(c: CamposDaConta): string {
+  if (c.venda_numero != null) return `Venda ${c.venda_numero} · ${c.cliente_nome ?? 'Sem cliente'}`;
+  if (c.pedido_numero == null) return c.descricao ?? 'Conta';
+  return c.fornecedor_nome ? `Pedido ${c.pedido_numero} · ${c.fornecedor_nome}` : `Pedido ${c.pedido_numero}`;
+}
+
+/** "parcela 1/2" só para parcela de compra; as demais contas não têm. */
+export function rotuloParcelaDaConta(c: CamposDaConta): string | null {
+  return c.parcela_numero != null && c.parcelas_total != null ? `parcela ${c.parcela_numero}/${c.parcelas_total}` : null;
+}
+
+/** S21: situação de uma parcela/conta no detalhe, na voz de quem lê (a conta paga é "Paga"; estornada, "Cancelada"). */
+export function rotuloStatusConta(status: Lancamento['status'], tipo: Lancamento['tipo']): string {
+  if (status === 'estornado') return 'Cancelada';
+  if (status === 'pago') return tipo === 'entrada' ? 'Recebida' : 'Paga';
+  return 'Em aberto';
+}
+
+const ROTULOS_SITUACAO:Record<SituacaoConta, string> = {
   vencida: 'Vencidas',
   hoje: 'Vencem hoje',
   proximos_7_dias: 'Próximos 7 dias',

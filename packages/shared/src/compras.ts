@@ -136,19 +136,22 @@ export const pedidosQuerySchema = z.object({
   status: statusPedidoSchema.optional(),
 });
 
+const pedidoDaListaSchema = z.object({
+  id: z.uuid(),
+  numero: z.number().int(),
+  status: statusPedidoSchema,
+  total_centavos: z.number().int(),
+  fornecedor_nome: z.string(),
+  criado_em: z.string(),
+  enviado_em: z.string().nullable(),
+  recebido_em: z.string().nullable(),
+  // S33 · D8 (aditivos): linhas do pedido e soma das peças, para o card da lista.
+  itens_linhas: z.number().int().optional(),
+  itens_pecas: z.number().int().optional(),
+});
+
 export const pedidosResponseSchema = z.object({
-  pedidos: z.array(
-    z.object({
-      id: z.uuid(),
-      numero: z.number().int(),
-      status: statusPedidoSchema,
-      total_centavos: z.number().int(),
-      fornecedor_nome: z.string(),
-      criado_em: z.string(),
-      enviado_em: z.string().nullable(),
-      recebido_em: z.string().nullable(),
-    }),
-  ),
+  pedidos: z.array(pedidoDaListaSchema),
 });
 
 // ------------------------------------------------------------------ relatório (RF-COM-05)
@@ -161,6 +164,7 @@ export const relatorioComprasSchema = z.object({
   periodo: z.literal('mes'),
   data: dataSchema,
   pedidos: z.number().int(),
+  // `pedidos`, `total_centavos` e `por_fornecedor` continuam só com os RECEBIDOS do mês.
   total_centavos: z.number().int(),
   por_fornecedor: z.array(
     z.object({
@@ -170,5 +174,9 @@ export const relatorioComprasSchema = z.object({
       total_centavos: z.number().int(),
     }),
   ),
+  // S34 · D10, D-G5 (aditivos): enviados do mês (por enviado_em) ainda não recebidos.
+  a_receber: z.object({ pedidos: z.number().int(), total_centavos: z.number().int() }),
+  // Pedidos do mês (recebidos por recebido_em + enviados por enviado_em), do mais novo ao mais antigo.
+  pedidos_lista: z.array(pedidoDaListaSchema),
 });
 export type RelatorioCompras = z.infer<typeof relatorioComprasSchema>;

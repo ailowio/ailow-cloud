@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { TextInput } from '@mantine/core';
+import { ActionIcon, TextInput } from '@mantine/core';
 import { DatePicker } from '@mantine/dates';
 import { IconCalendar } from '@tabler/icons-react';
 import { formatarData, hojeEmSaoPaulo } from '../lib/datas';
@@ -38,7 +38,19 @@ export function CampoData(props: {
         autoComplete="off"
         placeholder="Escolher o dia"
         value={valor ? formatarData(valor) : ''}
-        rightSection={<IconCalendar size={22} aria-hidden />}
+        rightSection={
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            size={44}
+            aria-label="Abrir calendário"
+            onClick={() => setAberto(true)}
+          >
+            <IconCalendar size={22} aria-hidden />
+          </ActionIcon>
+        }
+        rightSectionWidth={48}
+        rightSectionPointerEvents="all"
         styles={{ input: { cursor: 'pointer' } }}
         onClick={() => setAberto(true)}
         onKeyDown={(e) => {

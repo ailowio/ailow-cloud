@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Box, Button, Paper, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
-import { IconBan, IconCurrencyReal, IconPercentage } from '@tabler/icons-react';
 import type { FormaPagamento, VendaFinalizar } from '@ailow/shared';
 import { calcularFechamento, normalizarCelular, totaisDaVenda } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
@@ -145,11 +144,11 @@ export function Fechamento(props: {
       <SimpleGrid cols={3} spacing="xs" data-desconto-modos>
         {(
           [
-            ['nenhum', 'Nenhum', 'Sem desconto', IconBan],
-            ['percentual', '%', 'Desconto percentual', IconPercentage],
-            ['valor', 'R$', 'Desconto em reais', IconCurrencyReal],
+            ['nenhum', 'Nenhum', 'Sem desconto'],
+            ['percentual', '%', 'Desconto percentual'],
+            ['valor', 'R$', 'Desconto em reais'],
           ] as const
-        ).map(([id, rotulo, descricao, Icone]) => (
+        ).map(([id, rotulo, descricao]) => (
           <Button
             key={id}
             h={48}
@@ -160,18 +159,16 @@ export function Fechamento(props: {
             aria-pressed={modo === id}
             title={descricao}
             aria-label={descricao}
-            leftSection={<Icone size={16} stroke={1.75} aria-hidden />}
-            styles={{ section: { marginInlineEnd: 4 } }}
           >
             {rotulo}
           </Button>
         ))}
       </SimpleGrid>
       {modo === 'percentual' && (
-        <TextInput size="lg" label="Percentual" inputMode="numeric" autoComplete="off" value={percentual} onChange={(e) => setPercentual(e.currentTarget.value)} />
+        <TextInput size="lg" label="Percentual" inputMode="numeric" autoComplete="off" value={percentual} onChange={(e) => setPercentual(e.currentTarget.value)} rightSection={<span data-desconto-sufixo>%</span>} rightSectionWidth={44} />
       )}
       {modo === 'valor' && (
-        <TextInput size="lg" label="Desconto em reais" placeholder="10,00" inputMode="decimal" autoComplete="off" value={descontoTexto} onChange={(e) => setDescontoTexto(e.currentTarget.value)} />
+        <TextInput size="lg" label="Desconto em reais" placeholder="10,00" inputMode="decimal" autoComplete="off" value={descontoTexto} onChange={(e) => setDescontoTexto(e.currentTarget.value)} rightSection={<span data-desconto-sufixo>R$</span>} rightSectionWidth={44} />
       )}
       {desconto === null && <Text c="red">Desconto inválido. Use um percentual de 0 a 100 ou um valor em reais.</Text>}
       {conta && !conta.ok && conta.erro === 'desconto_acima_do_subtotal' && (

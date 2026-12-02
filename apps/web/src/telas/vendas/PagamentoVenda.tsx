@@ -53,7 +53,7 @@ export function PagamentoVenda(props: {
             );
           })}
         </SimpleGrid>
-        <Button h={48} variant="default" leftSection={<IconPlus size={18} stroke={1.75} aria-hidden />} onClick={() => props.aoMudarLinhas(iniciarDivisao(forma, novoId))}>
+        <Button h={48} variant="default" leftSection={<IconPlus size={18} stroke={1.75} aria-hidden />} onClick={() => props.aoMudarLinhas(iniciarDivisao(forma, novoId, total))}>
           Adicionar outra forma
         </Button>
       </Stack>
@@ -65,7 +65,7 @@ export function PagamentoVenda(props: {
   const mudar = (id: string, parte: Partial<LinhaDivisao>) =>
     props.aoMudarLinhas(linhas.map((l) => (l.id === id ? { ...l, ...parte } : l)));
   const tirar = (id: string) => {
-    const x = removerLinha(linhas, id);
+    const x = removerLinha(linhas, id, total);
     props.aoMudarLinhas(x.linhas);
     if (!x.linhas) props.aoMudarForma(x.forma);
   };
