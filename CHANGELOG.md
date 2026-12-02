@@ -2,6 +2,22 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/). A primeira versão publicada foi a `v1.0.0` (S14).
 
+## [1.13.0] - 2026-12-02
+
+Fecho da nota de voz de 01/12 e pedidos de 02/12. **1 migração** (só acréscimo, expand): `20261202150000_clientes-dados-extras`. OpenAPI MINOR (compatível): `GET /cep/{cep}` e campos opcionais do cliente. ADR 021. Interface nova: ViaCEP (só o CEP sai do sistema).
+
+### Clientes
+- **Mais dados (opcional)** no Novo cliente (recolhido; continuam obrigatórios só nome e celular) e no Editar: **CPF** (com máscara e conferência dos dígitos), **aniversário** e **endereço pelo CEP** (Buscar preenche rua, bairro, cidade e UF; número e complemento à mão; se o CEP não for achado ou o serviço estiver fora, dá para preencher à mão).
+- Ficha mostra CPF, aniversário e endereço; na lista o CPF aparece mascarado.
+- Aviso de finalidade cita os novos usos (nota fiscal e campanhas).
+
+### Busca de peças padronizada
+- Nova venda e Produtos com a mesma barra: **Catálogo | Lista** (Catálogo primeiro, ocupando o espaço) e **Filtros só com o ícone**. A Nova venda ganhou os filtros de categoria e cor.
+- No pedido de compra, Catálogo também vem antes de Lista.
+
+### Pessoas
+- O selo do ícone de Pessoas mostra **"!"** no lugar do número.
+
 ## [1.12.1] - 2026-12-02
 
 Correções pequenas da nota de voz de 01/12. Sem migração nem OpenAPI novo.
