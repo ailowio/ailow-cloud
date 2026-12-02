@@ -7,6 +7,7 @@ import {
   empresaEntradaSchema,
   empresaSchema,
   erroSchema,
+  horarioComercialSchema,
   LOGO_MAX_BYTES,
   LOGO_MIMES,
 } from '@ailow/shared';
@@ -88,6 +89,60 @@ export async function registrarRotasConfiguracoes(app: FastifyInstance, deps: De
           em: agora(),
         });
         return r.rows[0];
+      });
+    },
+  );
+
+  // ---------------------------------------------------------------- horário comercial (S26, F1, ADR 022)
+  // Lê: Dono e Vendedor (a tela de Pessoas precisa do expediente do dia); grava: só o Dono.
+  rotas.get(
+    '/empresa/horario-comercial',
+    {
+      preValidation: comSessao,
+      schema: {
+        tags: ['configuracoes'],
+        summary: 'Horário comercial da empresa por dia da semana (qualquer usuário da sessão)',
+        security: sessaoCookie,
+        response: { 200: horarioComercialSchema, 401: erroSchema },
+      },
+    },
+    async (request) => {
+      const s = sessaoDe(request);
+      return withEmpresa(pool, s.empresaId, async (c) => {
+        const r = await c.query('SELECT horario_comercial AS dias FROM empresas WHERE id = $1', [s.empresaId]);
+        return { dias: r.rows[0].dias };
+      });
+    },
+  );
+
+  rotas.put(
+    '/empresa/horario-comercial',
+    {
+      preValidation: soDono,
+      schema: {
+        tags: ['configuracoes'],
+        summary: 'Altera o horário comercial da empresa: 7 dias, cada um fechado ou abre/fecha (Dono)',
+        security: sessaoCookie,
+        body: horarioComercialSchema,
+        response: { 200: horarioComercialSchema, 400: erroSchema, 401: erroSchema, 403: erroSchema },
+      },
+    },
+    async (request) => {
+      const s = sessaoDe(request);
+      return withEmpresa(pool, s.empresaId, async (c) => {
+        const r = await c.query('UPDATE empresas SET horario_comercial = $2::jsonb WHERE id = $1 RETURNING horario_comercial AS dias', [
+          s.empresaId,
+          JSON.stringify(request.body.dias),
+        ]);
+        await registrarEvento(c, {
+          empresaId: s.empresaId,
+          atorTipo: 'usuario',
+          atorId: s.usuarioId,
+          alvoId: s.empresaId,
+          tipo: 'horario_comercial_alterado',
+          em: agora(),
+        });
+        return { dias: r.rows[0].dias };
       });
     },
   );
