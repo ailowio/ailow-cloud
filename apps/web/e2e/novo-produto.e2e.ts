@@ -129,7 +129,7 @@ for (const tema of ['dark', 'light'] as const) {
     // (c) Preço e markup: o markup da loja já vem aplicado; editar um recalcula o outro.
     await expect(page.getByRole('heading', { name: 'Por quanto vende?' })).toBeVisible();
     const preco = page.getByLabel('Preço de venda');
-    const markup = page.getByLabel('Markup (%)');
+    const markup = page.getByLabel('Markup', { exact: true });
     expect(await preco.getAttribute('inputmode')).toBe('numeric');
     const markupInicial = (await markup.inputValue()).replace(',', '.');
     const esperadoInicial = Math.round(4500 * (1 + Number(markupInicial) / 100));

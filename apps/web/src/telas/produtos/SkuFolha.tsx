@@ -78,16 +78,6 @@ export function SkuFolha(props: {
           </Text>
         </Stack>
 
-        <Stack align="center" gap="xs" className="ailow-cartao" p="md">
-          <QrSku codigo={sku.codigo} />
-          <Text ff="monospace" fw={700} fz={22} aria-label={`Código ${sku.codigo}`}>
-            {sku.codigo}
-          </Text>
-          <Text size="sm" c="dimmed" ta="center">
-            Este é o código da peça. A etiqueta com QR sai na próxima versão.
-          </Text>
-        </Stack>
-
         <Group justify="space-between" wrap="wrap">
           <Text fw={600}>No estoque agora</Text>
           <Group gap="xs">
@@ -100,26 +90,36 @@ export function SkuFolha(props: {
         </Group>
         {props.dono && sku.estoque_minimo !== undefined && <Text size="sm" c="dimmed">Mínimo definido: {sku.estoque_minimo}</Text>}
 
+        {/* D-G4: Ajuste de estoque › variação (custo) › QR code › Histórico (último). */}
+        {props.dono && (
+          <AjusteForm
+            key={estoque}
+            api={props.api}
+            skuId={sku.id}
+            estoque={estoque}
+            acaoInicial={props.acaoInicial}
+            aoAjustar={(novo) => {
+              setEstoque(novo);
+              setMudou(true);
+            }}
+          />
+        )}
+
         {props.dono && sku.custo_geral_centavos !== undefined && (
           <CustoDaVariacao api={props.api} skuId={sku.id} geral={sku.custo_geral_centavos} proprio={sku.custo_centavos ?? null} aoMudar={props.aoMudar} />
         )}
 
-        {props.dono && (
-          <>
-            <AjusteForm
-              key={estoque}
-              api={props.api}
-              skuId={sku.id}
-              estoque={estoque}
-              acaoInicial={props.acaoInicial}
-              aoAjustar={(novo) => {
-                setEstoque(novo);
-                setMudou(true);
-              }}
-            />
-            <Historico key={`h-${estoque}`} api={props.api} skuId={sku.id} />
-          </>
-        )}
+        <Stack align="center" gap="xs" className="ailow-cartao" p="md">
+          <QrSku codigo={sku.codigo} />
+          <Text ff="monospace" fw={700} fz={22} aria-label={`Código ${sku.codigo}`}>
+            {sku.codigo}
+          </Text>
+          <Text size="sm" c="dimmed" ta="center">
+            Este é o código da peça. A etiqueta com QR sai na próxima versão.
+          </Text>
+        </Stack>
+
+        {props.dono && <Historico key={`h-${estoque}`} api={props.api} skuId={sku.id} />}
 
         <Button h={48} variant="default" onClick={fechar}>
           Fechar
@@ -153,14 +153,15 @@ function CustoDaVariacao(props: { api: Api; skuId: string; geral: number; propri
         {salvo === null ? `Usa o custo geral: ${formatarReais(props.geral)}.` : `Custo próprio: ${formatarReais(salvo)} (o geral é ${formatarReais(props.geral)}).`}
       </Text>
       <CampoDinheiro label="Custo desta variação" opcional placeholder={mascaraCentavos(props.geral)} valor={valor} aoMudar={setValor} />
-      <Group grow gap="xs" wrap="nowrap">
+      {/* L-0015: a 360 px os 2 rótulos não cabem lado a lado; empilhados, cada um ocupa a largura toda do card. */}
+      <Stack gap="xs">
         <Button h={48} variant="default" disabled={salvo === null || pendente} onClick={() => void gravar(null)}>
           Voltar ao custo geral
         </Button>
         <Button h={48} loading={pendente} disabled={!mudou || valor === null} onClick={() => void gravar(valor)}>
           Salvar custo
         </Button>
-      </Group>
+      </Stack>
     </Stack>
   );
 }
@@ -191,7 +192,7 @@ function AjusteForm(props: { api: Api; skuId: string; estoque: number; acaoInici
   return (
     <Stack gap="md" className="ailow-cartao" p="md">
       <Text fw={650} fz="lg">
-        Mexer no estoque
+        Ajuste de estoque
       </Text>
       <SimpleGrid cols={3} spacing="xs" role="group" aria-label="O que aconteceu?">
         {ACOES.map((a) => {

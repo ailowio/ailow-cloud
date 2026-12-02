@@ -106,7 +106,7 @@ function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: (
   // P02: filtros e visão ficam aqui em cima, para trocar Lista/Catálogo sem perder os filtros.
   const [filtros, setFiltros] = useState<FiltrosProdutos>({});
   const [visao, setVisao] = useVisaoProdutos();
-  // Folha aberta e contador que força a lista a buscar de novo depois de mexer no estoque.
+  // Folha aberta e contador que força a lista a buscar de novo depois de ajustar o estoque.
   const [aberto, setAberto] = useState<SkuAberto | null>(null);
   const [rodada, setRodada] = useState(0);
   const [gerenciando, setGerenciando] = useState(false);
@@ -120,8 +120,11 @@ function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: (
   return (
     <Stack gap="md">
       {props.dono && (
-        // UXM-10: menu em ícones, 3 colunas. "Chegou mercadoria" e "Ajustar estoque" ficam no pop-up de cada produto.
+        // UXM-10: menu em ícones. B7 (D-G12): 4 colunas numa linha, mesma grade compacta de Vendas.
+        // "Chegou mercadoria" e "Ajustar estoque" ficam no pop-up de cada produto.
         <GradeAcoes
+          cols={4}
+          densidade="compacta"
           acoes={[
             { id: 'novo', rotulo: 'Novo produto', icone: <IconPlus size={32} stroke={1.75} />, aoTocar: props.aoNovo },
             { id: 'etiquetas', rotulo: 'Etiquetas', icone: <IconQrcode size={32} stroke={1.75} />, aoTocar: props.aoEtiquetas },
