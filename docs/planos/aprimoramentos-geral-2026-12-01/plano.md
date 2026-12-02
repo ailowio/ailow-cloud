@@ -190,5 +190,19 @@ Screenshots: D:\apps\_scratch\aprimoramento-geral\shots\Snn\
 Ao terminar: 1 commit + relatório (arquivos, testes, evidência, não verificado, dúvidas). Não escreva no diário.
 ```
 
-### Estado de retomada — 2026-12-01 (sobrescrever a cada sessão)
-- Plano criado; worktrees `_wt-geral-a` (Onda 1A) e `_wt-geral-b` (Onda 1B) a partir de `32ce088`. Próximo: S01 ∥ S06.
+## Decisões tomadas na execução (orquestrador, sob D-G1)
+- **D-G14** (B3): `novo-produto.e2e.ts` troca só o localizador `Markup (%)` → `Markup` exato.
+- **D-G15** (A2): fora do login todo campo recebe `autocomplete` com token não reconhecido (`lib/sem-sugestao.ts`), inclusive Empresa e "Sua senha" — "preenchimento só no login". Custo aceito: MDN/WCAG 1.3.5 desaconselham token inventado; eficácia na barra do Gboard só o celular confirma.
+- **D-G16** (B4): o card da venda ganhou preço opcional (S16a, Vendas) para Abaixo do mínimo reaproveitá-lo; descartados preço no contrato do alerta e componente novo em `componentes/`.
+- **D-G17**: sessão que cria rota pode **acrescentar** a rota à lista do guarda `openapi.test.ts`.
+- **D-G18**: testes de migração que descem `down N` contando migrações posteriores ganham +1 a cada migração nova (só a contagem).
+- **D-G19** (A6/C6): acrescentar/remover forma de pagamento redivide o total igualmente entre **todas** as linhas; edição manual vale até a próxima inclusão/remoção.
+- S10: a visão Lista/Catálogo da Nova venda não é lembrada por usuário (era e continua estado da tela).
+- S13 achou e a **S13b** corrigiu: a API não devolvia `sku.eixos` (3º eixo, ex.: Modelagem, entrava sempre o 1º valor).
+- S26: Horário comercial ficou como item próprio de Configurações (o assistente da Empresa tem 4 passos fixados por testes).
+
+### Estado de retomada — 2026-12-02 (sobrescrever a cada sessão)
+- **Na main (v1.11.0):** Onda 1A Base (#65), Produtos S14/S15/S17/S18 (#64), Vendas S10–S13/S16a (#67), Financeiro S20–S22 (#66), Expediente S26–S27 (#68), Eixos S13b + Abaixo do mínimo S16 (#70), Parcelas S19 (#69), VN-A4 (#71).
+- **Em andamento:** Compras pós-pedido (`feat/geral-compras-pos`: S32 e S33 feitas; S34, S35 a seguir); S25 (Produtos igual à venda no Catálogo/Lista).
+- **Falta:** Compras novo pedido (S28 card fornecedor clicável, S29 buscador + carrinho, S30 rascunho, S31 lista editável com troca de SKU), S35.
+- **Clientes (S07–S09) parado:** o trabalho da S07 (CPF, aniversário, endereço; ADR 021 proposto; migração `20261202120000`) está pronto e verificado na worktree `_wt-geral-b`, mas o **commit do subagente foi negado pelo classificador de permissões** e o orquestrador não contornou. Decisão do Pedro: autorizar o commit (desvios do subagente: `sed` em `rotas.ts`, 3 testes de migração com +1 etapa como a D-G18). Achado: não existe anonimização (só excluir = DELETE). S08 (ViaCEP) e S09 (tela) esperam isso.
