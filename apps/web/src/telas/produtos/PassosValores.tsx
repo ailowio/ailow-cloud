@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActionIcon, Alert, Button, Select, Stack, Text, TextInput } from '@mantine/core';
+import { ActionIcon, Alert, Box, Button, Select, Stack, Text, TextInput } from '@mantine/core';
 import { IconAlertTriangle, IconChevronDown, IconChevronUp, IconMinus, IconPlus } from '@tabler/icons-react';
 import { formatarReais } from '../../lib/dinheiro';
 import { CampoDinheiro } from './CampoDinheiro';
@@ -131,6 +131,7 @@ function CustosPorVariacao(props: {
   );
 }
 
+const SECAO_MARKUP = 56; // largura dos botões − e + do campo de markup
 const PASSO_MARKUP_BPS = 500; // os botões − e + andam de 5 em 5 pontos percentuais
 
 /**
@@ -175,8 +176,24 @@ export function PassoPreco(props: {
 
       <Stack gap={6}>
         <TextInput
-          label="Markup (%)"
+          label="Markup"
           size="lg"
+          inputContainer={(campo) => (
+            <Box pos="relative">
+              {campo}
+              {/* S15/B3: o "%" fica colado ao número (que se alinha à direita); só o texto guardado continua sendo o número. */}
+              {!semBase && (
+                <Text
+                  component="span"
+                  aria-hidden
+                  data-sufixo-markup
+                  style={{ position: 'absolute', insetInlineEnd: SECAO_MARKUP + 8, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', fontWeight: 700, fontSize: 22, lineHeight: 1 }}
+                >
+                  %
+                </Text>
+              )}
+            </Box>
+          )}
           inputMode="decimal"
           autoComplete="off"
           disabled={semBase}
@@ -199,7 +216,7 @@ export function PassoPreco(props: {
           }
           rightSectionPointerEvents="all"
           rightSectionWidth={56}
-          styles={{ input: { textAlign: 'center', fontWeight: 700, fontSize: 22 } }}
+          styles={{ input: { textAlign: 'right', paddingInlineEnd: SECAO_MARKUP + 8 + 24, fontWeight: 700, fontSize: 22 } }}
         />
       </Stack>
 
