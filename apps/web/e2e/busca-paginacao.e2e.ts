@@ -66,6 +66,7 @@ async function abrir(page: Page, tela: 'Produtos' | 'Etiquetas', tema: (typeof T
   await page.addInitScript((t) => localStorage.setItem('mantine-color-scheme-value', t), tema);
   await abrirInicio(page);
   await page.getByRole('button', { name: 'Produtos' }).first().click();
+  if (tela === 'Produtos') await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
   if (tela === 'Etiquetas') await page.getByRole('button', { name: 'Etiquetas' }).click();
   await expect(page.locator('.ailow-cartao').first()).toBeVisible();
 }

@@ -86,6 +86,7 @@ for (const tema of TEMAS) {
     await usarTema(page, tema);
     await abrirInicio(page);
     await page.getByRole('button', { name: 'Produtos' }).first().click();
+    await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
     await page.getByLabel('Buscar produto').fill(`Zz pag ${letras}`);
     await expect(page.locator('[data-paginacao-texto]')).toHaveText('Página 1 de 2');
     await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', tema);
