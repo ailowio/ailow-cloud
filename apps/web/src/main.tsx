@@ -16,6 +16,7 @@ import { temaAilow } from './tema/tema';
 import { App } from './App';
 import { registrarServiceWorker } from './pwa/registrar';
 import { instalarCampoVisivel } from './lib/campo-visivel';
+import { instalarSemSugestao } from './lib/sem-sugestao';
 
 // Catálogo do Design System: só em desenvolvimento (http://localhost:5173/?catalogo). Fora do bundle de produção.
 const Catalogo = import.meta.env.DEV
@@ -44,3 +45,4 @@ createRoot(document.getElementById('root')!).render(
 
 registrarServiceWorker();
 instalarCampoVisivel();
+instalarSemSugestao();
