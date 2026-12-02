@@ -9,8 +9,8 @@ const COR: Record<StatusPedido, string> = {
   recebido: 'green',
 };
 
-/** S33 · D8: selo de status do pedido (Rascunho, Enviado, Recebido). */
-export function SeloStatusPedido({ status }: { status: StatusPedido }) {
+/** S33 · D8: selo de status do pedido (Rascunho, Enviado, Recebido). `rotulo` troca o texto (S34: "A receber"). */
+export function SeloStatusPedido({ status, rotulo }: { status: StatusPedido; rotulo?: string }) {
   const cor = COR[status];
   return (
     <Badge
@@ -23,7 +23,7 @@ export function SeloStatusPedido({ status }: { status: StatusPedido }) {
         color: `light-dark(var(--mantine-color-${cor}-9), var(--mantine-color-${cor}-1))`,
       }}
     >
-      {ROTULO_STATUS[status]}
+      {rotulo ?? ROTULO_STATUS[status]}
     </Badge>
   );
 }

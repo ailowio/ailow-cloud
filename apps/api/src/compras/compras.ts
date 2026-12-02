@@ -370,7 +370,7 @@ export async function listarPedidos(
   };
 }
 
-/** RF-COM-05: compras recebidas do mês (fuso São Paulo), por fornecedor. */
+/** RF-COM-05: compras recebidas do mês (fuso São Paulo), por fornecedor; mais os enviados a receber (S34). */
 export async function relatorioCompras(c: pg.PoolClient, data: string): Promise<RelatorioCompras> {
   const r = await c.query(
     `SELECT f.id AS fornecedor_id, f.nome,
@@ -390,11 +390,47 @@ export async function relatorioCompras(c: pg.PoolClient, data: string): Promise<
     ...x,
     total_centavos: Number(x.total_centavos),
   }));
+  // S34 · D10/D-G5: recebidos pelo mês de recebido_em e enviados (ainda não recebidos) pelo mês de enviado_em.
+  const lista = await c.query(
+    `SELECT p.id, p.numero, p.status, p.total_centavos, f.nome AS fornecedor_nome,
+            p.criado_em, p.enviado_em, p.recebido_em,
+            coalesce(i.linhas, 0)::int AS itens_linhas, coalesce(i.pecas, 0)::int AS itens_pecas
+       FROM pedidos_compra p
+       JOIN fornecedores f ON f.empresa_id = p.empresa_id AND f.id = p.fornecedor_id
+       LEFT JOIN (SELECT pedido_id, count(*) AS linhas, sum(quantidade) AS pecas
+                    FROM itens_pedido_compra GROUP BY pedido_id) i ON i.pedido_id = p.id
+      WHERE (p.status = 'recebido' AND (p.recebido_em AT TIME ZONE $2)::date >= date_trunc('month', $1::date)::date
+                                   AND (p.recebido_em AT TIME ZONE $2)::date < (date_trunc('month', $1::date) + interval '1 month')::date)
+         OR (p.status = 'enviado' AND (p.enviado_em AT TIME ZONE $2)::date >= date_trunc('month', $1::date)::date
+                                  AND (p.enviado_em AT TIME ZONE $2)::date < (date_trunc('month', $1::date) + interval '1 month')::date)
+      ORDER BY p.numero DESC`,
+    [data, FUSO],
+  );
+  const pedidosLista = (lista.rows as {
+    id: string;
+    numero: number;
+    status: StatusPedido;
+    total_centavos: number;
+    fornecedor_nome: string;
+    criado_em: Date;
+    enviado_em: Date | null;
+    recebido_em: Date | null;
+    itens_linhas: number;
+    itens_pecas: number;
+  }[]).map((p) => ({
+    ...p,
+    criado_em: p.criado_em.toISOString(),
+    enviado_em: p.enviado_em?.toISOString() ?? null,
+    recebido_em: p.recebido_em?.toISOString() ?? null,
+  }));
+  const aReceber = pedidosLista.filter((p) => p.status === 'enviado');
   return {
     periodo: 'mes',
     data,
     pedidos: por.reduce((a, x) => a + x.pedidos, 0),
     total_centavos: por.reduce((a, x) => a + x.total_centavos, 0),
     por_fornecedor: por,
+    a_receber: { pedidos: aReceber.length, total_centavos: aReceber.reduce((a, p) => a + p.total_centavos, 0) },
+    pedidos_lista: pedidosLista,
   };
 }
