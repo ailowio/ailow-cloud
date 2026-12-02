@@ -62,13 +62,21 @@ async function criarLote(page: Page) {
   return marca;
 }
 
+async function abrirTela(page: Page, tela: 'Produtos' | 'Etiquetas') {
+  await page.getByRole('button', { name: 'Produtos' }).first().click();
+  if (tela === 'Produtos') await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
+  if (tela === 'Etiquetas') {
+    await page.getByRole('button', { name: 'Etiquetas' }).click();
+    // O URL muda antes de a tela nova montar; até lá o Catálogo (com cartões e outro "Buscar produto") continua à vista.
+    await expect(page.getByText('A bobina é de 33 × 22 mm')).toBeVisible({ timeout: 60_000 });
+  }
+  await expect(page.locator('.ailow-cartao').first()).toBeVisible({ timeout: 60_000 });
+}
+
 async function abrir(page: Page, tela: 'Produtos' | 'Etiquetas', tema: (typeof TEMAS)[number]) {
   await page.addInitScript((t) => localStorage.setItem('mantine-color-scheme-value', t), tema);
   await abrirInicio(page);
-  await page.getByRole('button', { name: 'Produtos' }).first().click();
-  if (tela === 'Produtos') await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
-  if (tela === 'Etiquetas') await page.getByRole('button', { name: 'Etiquetas' }).click();
-  await expect(page.locator('.ailow-cartao').first()).toBeVisible();
+  await abrirTela(page, tela);
 }
 
 const cartoes = (page: Page) => page.locator('.ailow-cartao');
@@ -116,14 +124,10 @@ for (const tela of ['Produtos', 'Etiquetas'] as const) {
     // A busca tem debounce de 300 ms e a lista sem filtro já mostra "Página 1 de N" (e cartões de outros testes):
     // espera o filtro valer (todo cartão é do lote e são 21 itens = ceil(21/max) páginas) antes de paginar; senão o
     // clique em Próxima cai na lista sem filtro e a busca, ao valer, devolve à página 1 (falhou ~6 em 20 rodadas).
-    if (tela === 'Produtos') {
-      await expect(texto).toHaveText(`Página 1 de ${Math.ceil(21 / max)}`);
-      await expect(cartoes(page).filter({ hasNotText: marca })).toHaveCount(0);
-    } else {
-      // Etiquetas: no CI a lista não filtrou em 15 s ("Página 1 de 23"), embora filtre no local — achado em aberto
-      // (plano aprimoramentos-geral-2026-12-01, pendência). Mantém a espera original até a investigação.
-      await expect(texto).toContainText(/Página 1 de \d+/);
-    }
+    // SE4: em Etiquetas o "Página 1 de 23" do CI era o teste digitando ainda na tela anterior; `abrirTela` espera a
+    // tela certa, então a espera estrita vale para as duas telas.
+    await expect(texto).toHaveText(`Página 1 de ${Math.ceil(21 / max)}`);
+    await expect(cartoes(page).filter({ hasNotText: marca })).toHaveCount(0);
     expect(await cartoes(page).count()).toBeLessThanOrEqual(max);
 
     const antes = await primeiro(page);
@@ -140,6 +144,40 @@ for (const tela of ['Produtos', 'Etiquetas'] as const) {
     await expect(texto).toContainText(/Página 2 de/);
     await page.getByLabel('Buscar produto').fill('e');
     await expect(texto).toContainText(/Página 1 de/);
+  });
+
+  // SE4: sob CPU lenta (CI) o URL de /produtos/etiquetas já vale mas a tela do Catálogo ainda está montada; um `abrir`
+  // que só espera "algum cartão" digitava no campo da tela antiga e a Etiquetas nascia depois, com o campo vazio.
+  test(`${tela} (CPU 20× mais lenta): o que se digita logo depois de abrir a tela filtra a lista`, async ({ page }) => {
+    test.setTimeout(240_000);
+    const marca = await criarLote(page);
+    // Catálogo pesado como o do CI (~140 produtos de outros testes): é o que alonga a troca de tela.
+    const api = await entrarComoDono(page);
+    const cat = await api.post('/categorias', { data: { nome: `E2E enchimento ${sufixoUnico()}`, atributos: [], tipo: 'produto' } });
+    const { id: categoria_id } = (await cat.json()) as { id: string };
+    for (let i = 0; i < 117; i++) {
+      const prod = await api.post('/produtos', {
+        data: {
+          nome: `Enchimento ${sufixoUnico()} ${i}`,
+          categoria_id,
+          porte: 'slim',
+          atributos: [],
+          fornecedor: null,
+          custo_centavos: 1000,
+          preco_centavos: 5000 + i,
+          skus: [{ tamanho: 'P', cor: 'Verde', estoque_inicial: 1, estoque_minimo: 0 }],
+        },
+      });
+      expect(prod.status(), `enchimento ${i}`).toBe(201);
+    }
+    await page.addInitScript((t) => localStorage.setItem('mantine-color-scheme-value', t), 'dark');
+    await abrirInicio(page);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 20 });
+    await abrirTela(page, tela);
+    await page.getByLabel('Buscar produto').fill(marca);
+    await expect(page.locator('[data-paginacao-texto]')).toHaveText(`Página 1 de ${Math.ceil(21 / POR_PAGINA[tela])}`, { timeout: 60_000 });
+    await expect(cartoes(page).filter({ hasNotText: marca })).toHaveCount(0);
   });
 
   for (const tema of TEMAS) {
