@@ -8,7 +8,26 @@ import { Valor } from '../../componentes';
  * Toque abre a tela do carrinho (lista completa). Badge = quantidade total de peças.
  * Visual: preenchimento marca + pulse no ícone ao acrescentar.
  */
-export function BarraCarrinho(props: { quantidade: number; totalCentavos: number; aoAbrir: () => void }) {
+export interface RotulosBarraCarrinho {
+  /** Nome acessível da região (nav). */
+  regiao: string;
+  /** Nome acessível do botão, dado o total de peças. */
+  botao: (quantidade: number) => string;
+}
+
+/** Padrão: o carrinho da venda (inalterado). O pedido de compra passa os próprios rótulos. */
+const ROTULOS_VENDA: RotulosBarraCarrinho = {
+  regiao: 'Carrinho da venda',
+  botao: (n) => `Carrinho com ${n} ${n === 1 ? 'item' : 'itens'}. Abrir resumo.`,
+};
+
+export function BarraCarrinho(props: {
+  quantidade: number;
+  totalCentavos: number;
+  aoAbrir: () => void;
+  rotulos?: RotulosBarraCarrinho;
+}) {
+  const rotulos = props.rotulos ?? ROTULOS_VENDA;
   const [pulse, setPulse] = useState(false);
   const anterior = useRef(props.quantidade);
 
@@ -26,7 +45,7 @@ export function BarraCarrinho(props: { quantidade: number; totalCentavos: number
   return (
     <Box
       component="nav"
-      aria-label="Carrinho da venda"
+      aria-label={rotulos.regiao}
       className={`ailow-barra-carrinho${pulse ? ' ailow-barra-carrinho--pulse' : ''}`}
       data-testid="barra-carrinho"
       pos="sticky"
@@ -39,7 +58,7 @@ export function BarraCarrinho(props: { quantidade: number; totalCentavos: number
         py="sm"
         px="md"
         mih={64}
-        aria-label={`Carrinho com ${props.quantidade} ${props.quantidade === 1 ? 'item' : 'itens'}. Abrir resumo.`}
+        aria-label={rotulos.botao(props.quantidade)}
         style={{ display: 'block', color: 'inherit' }}
       >
         <Group justify="space-between" wrap="nowrap" gap="sm">
