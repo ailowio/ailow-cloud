@@ -3,19 +3,17 @@ import { Alert, Button, Group, Stack, Text, TextInput, UnstyledButton } from '@m
 import { useLocation, useNavigate } from 'react-router';
 import { IconCheck, IconChevronRight, IconTruck } from '@tabler/icons-react';
 import type { Fornecedor } from '@ailow/shared';
-import { totalDoPedido } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
-import { Valor } from '../../componentes';
 import { QuadroDoAssistente, avisoDoPasso, usePassoNoHistorico } from '../../componentes/Assistente';
 import { estadoDoPasso } from '../../componentes/navegacao';
 import { AVISO_CORTE, avisoDeCorte, mesclarBusca } from '../../lib/busca-servidor';
 import { camposDoFornecedor } from '../../lib/campos-busca-listas';
-import { reaisParaCentavos } from '../../lib/dinheiro';
 import { useBuscaNoServidor, useTextoComEspera } from '../../lib/useBuscaNoServidor';
 import { useMaisPaginas } from '../../lib/useMaisPaginas';
 import { CarregarMais } from '../../componentes/CarregarMais';
 import { useSalvarComToast } from '../config/comum';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
+import { ConfirmarPedido } from './ConfirmarPedido';
 import { PecasDoPedido } from './PecasDoPedido';
 import {
   PASSOS_PEDIDO,
@@ -168,9 +166,6 @@ function Assistente(props: {
     };
   }, []);
 
-  const total = totalDoPedido(
-    r.linhas.map((l) => ({ quantidade: l.quantidade, custoCentavos: reaisParaCentavos(l.custoTexto) ?? 0 })),
-  );
   const nomeForn = escolhido?.nome ?? nomeRestaurado;
   const navigate = useNavigate();
   const location = useLocation();
@@ -339,24 +334,13 @@ function Assistente(props: {
       )}
 
       {atual === 'confirmar' && (
-        <Stack gap={6} p="sm" className="ailow-cartao">
-          <Text fw={650} fz="lg" style={{ overflowWrap: 'anywhere' }}>
-            {nomeForn}
-          </Text>
-          {r.linhas.map((l) => (
-            <Text key={l.sku_id} size="sm" style={{ overflowWrap: 'anywhere' }}>
-              {l.quantidade}× {l.rotulo} · R$ {l.custoTexto}
-            </Text>
-          ))}
-          {total.ok && (
-            <Text fw={700}>
-              Total <Valor centavos={total.totalCentavos} destaque />
-            </Text>
-          )}
-          <Text size="sm" c="dimmed">
-            Fica como rascunho. O envio pelo WhatsApp é na ficha do pedido.
-          </Text>
-        </Stack>
+        // S31 · D5, D-G10: lista editável (trocar variação, quantidade, custo); o total recalcula ao vivo.
+        <ConfirmarPedido
+          api={props.api}
+          nomeFornecedor={nomeForn}
+          linhas={r.linhas}
+          aoMudar={(linhas) => setR((x) => ({ ...x, linhas }))}
+        />
       )}
     </QuadroDoAssistente>
   );
