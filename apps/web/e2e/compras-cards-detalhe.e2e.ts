@@ -81,8 +81,14 @@ test('S33: card do pedido, detalhe com itens completos e card do fornecedor (360
 
   for (const tema of TEMAS) {
     await usarTema(page, tema);
-    // A recarga mantém a rota; garante a lista de pedidos.
-    const card = page.locator('[data-pedido]').filter({ hasText: `Pedido ${numero}` }).first();
+    // A recarga mantém a rota; a lista é paginada e o banco do E2E acumula pedidos: acha o seu pela busca (fornecedor
+    // de nome único), sem depender de página nem de ordem (L-0025). O cartão é o do próprio número (nome acessível).
+    const acharCard = async () => {
+      await page.getByLabel('Buscar pedido').fill(sufixo);
+      return page.locator('[data-pedido]').filter({ has: page.locator('[data-pedido-numero]', { hasText: new RegExp(`^Pedido ${numero}$`) }) });
+    };
+    const card = await acharCard();
+    await expect(card).toHaveCount(1);
     await expect(card).toBeVisible();
     await expect(card.locator('[data-pedido-numero]')).toHaveText(`Pedido ${numero}`);
     await expect(card.locator('[data-pedido-fornecedor]')).toHaveText(nomeForn);
@@ -124,6 +130,7 @@ test('S33: card do pedido, detalhe com itens completos e card do fornecedor (360
     await semRolagemLateral(page, `detalhe/${tema}`);
     if (pasta) await page.screenshot({ path: `${pasta}/detalhe-${tema}.png` });
     await page.getByRole('button', { name: 'Voltar aos pedidos' }).click();
+    await acharCard();
     await expect(card).toBeVisible();
   }
 
