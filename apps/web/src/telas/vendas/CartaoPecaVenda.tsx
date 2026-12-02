@@ -15,7 +15,8 @@ export type PecaDoCard = {
   nome: string;
   detalhe: string;
   caracteristicas?: Caracteristica[];
-  precoCentavos: number;
+  /** Ausente (ex.: alerta de estoque): o card não mostra valor monetário nenhum. */
+  precoCentavos?: number;
   estoque: number;
   estoqueMinimo?: number;
 };
@@ -35,6 +36,8 @@ export function CartaoPecaVenda(props: {
   const tom = tomEstoqueVenda(peca.estoque, peca.estoqueMinimo);
   const baixo = estoqueBaixo(peca.estoque, peca.estoqueMinimo);
   const rotuloEstoque = rotuloEstoqueVenda(peca.estoque, peca.estoqueMinimo);
+  const preco = peca.precoCentavos;
+  const temPreco = peca.precoCentavos !== undefined;
 
   return (
     <UnstyledButton
@@ -90,10 +93,13 @@ export function CartaoPecaVenda(props: {
             {rotuloEstoque}
           </Badge>
         </Stack>
+        {(temPreco || qtdNoCarrinho > 0) && (
         <Stack gap={6} align="flex-end" style={{ flexShrink: 0 }}>
-          <Text fw={700} style={{ fontVariantNumeric: 'tabular-nums' }}>
-            <Valor centavos={peca.precoCentavos} destaque />
-          </Text>
+          {preco !== undefined && (
+            <Text fw={700} style={{ fontVariantNumeric: 'tabular-nums' }}>
+              <Valor centavos={preco} destaque />
+            </Text>
+          )}
           {qtdNoCarrinho > 0 && (
             <Group
               gap={4}
@@ -130,6 +136,7 @@ export function CartaoPecaVenda(props: {
             </Group>
           )}
         </Stack>
+        )}
       </Group>
     </UnstyledButton>
   );

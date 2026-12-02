@@ -82,6 +82,7 @@ test('UXM-08: marca = cor do A da logo; dark em cinza chumbo; contraste AA; sem 
     await abrirInicio(page);
     await semOverflowHorizontal(page, 'Início', tema);
     await page.getByRole('button', { name: 'Vendas' }).click();
+    await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/C1: a Nova venda abre em Catálogo
     await expect(page.getByLabel('Buscar')).toBeVisible();
     await semOverflowHorizontal(page, 'Vendas', tema);
     await page.goto('/');

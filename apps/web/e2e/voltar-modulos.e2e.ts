@@ -5,7 +5,8 @@ import { abrirInicio, entrarComoDono, sufixoUnico } from './apoio';
 // Cada tela interna é uma rota (ADR 013). A evidência vem do navegador real: URL, histórico e o que está visível.
 
 const INICIO = 'O que vamos fazer?';
-const passo = (page: Page) => page.locator('[data-progresso]');
+// D-G12/C1: a Nova venda abre no Catálogo embutido, cujo progresso do assistente não é "passo" de navegação.
+const passo = (page: Page) => page.locator('xpath=//*[@data-progresso][not(ancestor::*[@data-wizard-catalogo])]');
 
 interface Etapa {
   /** Botão a tocar. */
