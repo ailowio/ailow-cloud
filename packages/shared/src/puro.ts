@@ -8,3 +8,4 @@ export * from './compras-calculos.js';
 export * from './pessoas-calculos.js';
 export * from './opcoes-grade-padrao.js';
 export * from './eixos-grade-padrao.js';
+export * from './horario-comercial-calculos.js';

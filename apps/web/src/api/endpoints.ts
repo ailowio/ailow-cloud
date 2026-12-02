@@ -18,6 +18,7 @@ import type {
   ValorEixoNovo,
   ReceitaEntrada,
   Empresa,
+  HorarioComercial,
   Espelho,
   EtiquetasPedido,
   FormaPagamento,
@@ -104,6 +105,9 @@ export function criarApi(c: Cliente) {
     salvarEmpresa: (e: Omit<Empresa, 'tem_logo'>) => p<Empresa>('PUT', '/empresa', e),
     enviarLogo: (arquivo: File) => c.enviarArquivo<Empresa>('/empresa/logo', arquivo),
     removerLogo: () => p<Empresa>('DELETE', '/empresa/logo'),
+    // S26 / ADR 022: horário comercial por dia da semana (lê: Dono e Vendedor; grava: só Dono).
+    horarioComercial: () => p<HorarioComercial>('GET', '/empresa/horario-comercial'),
+    salvarHorarioComercial: (h: HorarioComercial) => p<HorarioComercial>('PUT', '/empresa/horario-comercial', h),
     // --- categorias (RF-CFG-04)
     categorias: (tipo?: TipoCategoria) =>
       p<{ categorias: Categoria[] }>('GET', tipo ? `/categorias?tipo=${tipo}` : '/categorias'),

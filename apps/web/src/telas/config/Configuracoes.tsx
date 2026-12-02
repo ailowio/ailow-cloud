@@ -1,18 +1,20 @@
 import { Group, Stack, Text, UnstyledButton } from '@mantine/core';
 import { Navigate, useLocation, useNavigate } from 'react-router';
 import { useSairDoAssistente, useVoltar } from '../../componentes/navegacao';
-import { IconBuildingStore, IconCategory, IconChevronRight, IconPercentage, IconUsers } from '@tabler/icons-react';
+import { IconBuildingStore, IconCategory, IconClock, IconChevronRight, IconPercentage, IconUsers } from '@tabler/icons-react';
 import type { Api } from '../../api/endpoints';
 import { Moldura } from '../Moldura';
 import { Categorias } from './Categorias';
 import { DadosDaEmpresa, Markup } from './Empresa';
+import { HorarioComercial } from './HorarioComercial';
 import { Usuarios } from './Usuarios';
 
-type Secao = 'menu' | 'usuarios' | 'empresa' | 'markup' | 'categorias';
+type Secao = 'menu' | 'usuarios' | 'empresa' | 'horario' | 'markup' | 'categorias';
 
 const ITENS: { id: Exclude<Secao, 'menu'>; titulo: string; texto: string; icone: React.ReactNode }[] = [
   { id: 'usuarios', titulo: 'Usuários', texto: 'Vendedores, PINs e acessos', icone: <IconUsers aria-hidden /> },
   { id: 'empresa', titulo: 'Empresa', texto: 'Nome, telefone, endereço e trava do app', icone: <IconBuildingStore aria-hidden /> },
+  { id: 'horario', titulo: 'Horário comercial', texto: 'Dias e horas em que a loja abre', icone: <IconClock aria-hidden /> },
   { id: 'markup', titulo: 'Markup', texto: 'Percentual para sugerir o preço', icone: <IconPercentage aria-hidden /> },
   { id: 'categorias', titulo: 'Categorias', texto: 'De produto e financeiras', icone: <IconCategory aria-hidden /> },
 ];
@@ -64,6 +66,7 @@ export function Configuracoes(props: {
       )}
       {secao === 'usuarios' && <Usuarios api={props.api} eu={props.usuarioId} />}
       {secao === 'empresa' && <DadosDaEmpresa api={props.api} aoMudarInatividade={props.aoMudarInatividade} aoConcluir={() => sair()} />}
+      {secao === 'horario' && <HorarioComercial api={props.api} />}
       {secao === 'markup' && <Markup api={props.api} />}
       {secao === 'categorias' && <Categorias api={props.api} />}
     </Moldura>

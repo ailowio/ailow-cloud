@@ -12,3 +12,5 @@ export * from './opcoes-grade.js';
 export * from './eixos-grade.js';
 export * from './medidas-tamanho.js';
 export * from './preferencias-ui.js';
+export * from './horario-comercial.js';
+export * from './horario-comercial-calculos.js';

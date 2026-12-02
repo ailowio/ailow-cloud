@@ -56,6 +56,8 @@ describe('OpenAPI do módulo de acesso', () => {
     'get /empresa/logo',
     'put /empresa/logo',
     'delete /empresa/logo',
+    'get /empresa/horario-comercial',
+    'put /empresa/horario-comercial',
     'get /categorias',
     'post /categorias',
     'put /categorias/{id}',
