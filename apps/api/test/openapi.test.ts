@@ -63,6 +63,7 @@ describe('OpenAPI do módulo de acesso', () => {
     'post /financeiro/receitas',
     'get /financeiro/contas-a-pagar',
     'get /financeiro/contas-a-receber',
+    'get /financeiro/lancamentos/{id}/origem',
     'post /financeiro/lancamentos/{id}/pagar',
     'post /financeiro/lancamentos/{id}/estornar',
     'post /financeiro/vendas/{id}/estornar',
