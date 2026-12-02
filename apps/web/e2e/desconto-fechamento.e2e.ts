@@ -64,10 +64,11 @@ for (const tema of TEMAS) {
     // D-V7: o nome acessível é completo; o texto visível continua curto.
     for (const nome of ['Sem desconto', 'Desconto percentual', 'Desconto em reais']) {
       await expect(grupo.getByRole('button', { name: nome })).toBeVisible();
-      await expect(grupo.getByRole('button', { name: nome }).locator('svg')).toHaveCount(1);
+      // D-G12/C2: nenhuma opção repete o próprio texto com ícone (antes: 1 svg por botão).
+      await expect(grupo.getByRole('button', { name: nome }).locator('svg')).toHaveCount(0);
     }
-    await grupo.screenshot({ path: `D:/apps/_scratch/vendas-capturas/VF-B2/desconto-${tema}-grupo.png` });
-    await page.screenshot({ path: `D:/apps/_scratch/vendas-capturas/VF-B2/desconto-${tema}.png` });
+    await grupo.screenshot({ path: `D:/apps/_scratch/aprimoramento-geral/shots/S11/desconto-${tema}-grupo.png` });
+    await page.screenshot({ path: `D:/apps/_scratch/aprimoramento-geral/shots/S11/desconto-${tema}.png` });
   });
 }
 
@@ -76,6 +77,8 @@ test('Desconto percentual de 10% fecha a venda com R$ 89,10', async ({ page }) =
   await page.locator('[data-desconto-modos]').getByRole('button', { name: 'Desconto percentual' }).click();
   await expect(page.locator('[data-desconto-modos]').getByRole('button', { name: 'Desconto percentual' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('textbox', { name: 'Percentual' }).fill('10');
+  // C2: o campo traz o sufixo coerente com a opção.
+  await expect(page.locator('[data-desconto-sufixo]')).toHaveText('%');
   await expect(page.getByText(/^Total/)).toContainText('89,10');
   await page.getByRole('button', { name: 'Pix' }).click();
   await page.getByRole('button', { name: 'Finalizar' }).click();
@@ -87,7 +90,9 @@ test('Desconto em reais de R$ 10,00 fecha a venda com R$ 89,00', async ({ page }
   await irAoFechamento(page, 'dark');
   await page.locator('[data-desconto-modos]').getByRole('button', { name: 'Desconto em reais' }).click();
   await page.getByRole('textbox', { name: 'Desconto em reais' }).fill('10,00');
+  await expect(page.locator('[data-desconto-sufixo]')).toHaveText('R$');
   await expect(page.getByText(/^Total/)).toContainText('89,00');
+  await page.screenshot({ path: 'D:/apps/_scratch/aprimoramento-geral/shots/S11/desconto-reais-dark.png' });
   await page.getByRole('button', { name: 'Pix' }).click();
   await page.getByRole('button', { name: 'Finalizar' }).click();
   await expect(page.getByText(/^Venda \d+/).first()).toBeVisible();
