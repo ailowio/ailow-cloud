@@ -17,7 +17,9 @@ import { Valor } from '../../componentes';
 import { ProgressoDoPasso } from '../../componentes/Assistente';
 import { Modal } from '../../componentes/navegacao';
 import { amostraDaCor } from '../produtos/grade';
+import type { FiltrosProdutos } from '../produtos/filtros-produtos';
 import { Carregando } from '../estados';
+import { filtrarProdutosDaVenda } from './filtro-venda';
 import { todasAsPaginas } from '../../lib/todas-as-paginas';
 import { type ItemVenda, caracteristicasDoSku } from './carrinho';
 import { chaveIconeCategoria, resumoEstoqueProduto, type ChaveIconeCategoria } from './icone-categoria';
@@ -150,6 +152,8 @@ export function WizardCatalogo(props: {
   aoEscolher: (peca: Omit<ItemVenda, 'qtd'>) => void;
   /** D-V3: renderiza o mesmo assistente na página, sem Modal; escolher uma peça recomeça na categoria em vez de fechar. */
   embutido?: boolean;
+  /** SU1: filtros da Nova venda (categoria e cor); sem eles o catálogo mostra tudo. */
+  filtros?: FiltrosProdutos;
 }) {
   const [passo, setPasso] = useState<PassoCatalogo>('categoria');
   const [categoriaId, setCategoriaId] = useState<string | null>(null);
@@ -197,20 +201,34 @@ export function WizardCatalogo(props: {
     };
   }, [props.aberto, props.api]);
 
+  // SU1: filtros de categoria e cor da Nova venda (os mesmos de Produtos) reduzem o que o catálogo oferece.
+  const categoriaFiltro = props.filtros?.categoria;
+  const corFiltro = props.filtros?.cor;
+  const produtosVisiveis = useMemo(
+    () =>
+      produtos.fase === 'pronto'
+        ? filtrarProdutosDaVenda(produtos.dados, {
+            ...(categoriaFiltro && { categoria: categoriaFiltro }),
+            ...(corFiltro && { cor: corFiltro }),
+          })
+        : [],
+    [produtos, categoriaFiltro, corFiltro],
+  );
+
   const listaCategorias = useMemo(() => {
     if (categorias.fase !== 'pronto' || produtos.fase !== 'pronto') return [];
-    return categoriasComEstoque(categorias.dados, produtos.dados);
-  }, [categorias, produtos]);
+    return categoriasComEstoque(categorias.dados, produtosVisiveis);
+  }, [categorias, produtos, produtosVisiveis]);
 
   const listaProdutos = useMemo(() => {
     if (produtos.fase !== 'pronto' || !categoriaId) return [];
-    return produtosDaCategoria(produtos.dados, categoriaId);
-  }, [produtos, categoriaId]);
+    return produtosDaCategoria(produtosVisiveis, categoriaId);
+  }, [produtos, produtosVisiveis, categoriaId]);
 
   const produto = useMemo(() => {
     if (produtos.fase !== 'pronto' || !produtoId) return null;
-    return produtos.dados.find((p) => p.id === produtoId) ?? null;
-  }, [produtos, produtoId]);
+    return produtosVisiveis.find((p) => p.id === produtoId) ?? null;
+  }, [produtos, produtosVisiveis, produtoId]);
 
   const eixosPassos: PassoEixo[] = useMemo(() => (produto ? passosEixosDoProduto(produto) : []), [produto]);
   const eixosMeta = useMemo(() => (produto ? eixosDoProduto(produto) : []), [produto]);

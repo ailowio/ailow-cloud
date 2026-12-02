@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Box, Button, Center, Group, SegmentedControl, Stack, Text } from '@mantine/core';
-import { IconFilter, IconLayoutGrid, IconList, IconX } from '@tabler/icons-react';
+import { Box, Button, Group, Stack, Text } from '@mantine/core';
+import { IconX } from '@tabler/icons-react';
 import type { Api } from '../../api/endpoints';
+import { BarraVisaoBusca } from '../../componentes/BarraVisaoBusca';
 import { Modal } from '../../componentes/navegacao';
 import { todasAsPaginas } from '../../lib/todas-as-paginas';
 import { fecharModal } from '../config/comum';
@@ -12,9 +13,9 @@ import { type FiltrosProdutos, categoriasDoFiltro, coresDoFiltro, quantosFiltros
 export type VisaoProdutos = 'lista' | 'catalogo';
 
 /**
- * Alternância Lista | Catálogo, botão Filtros e os chips dos filtros ativos (cada chip tira o seu filtro).
- * S25 (A7/B8): a alternância é a mesma da Nova venda (mesmo controle, cores, ícones e tamanho); a visão só vive em
- * memória e abre em Catálogo, como lá (a preferência gravada por aparelho deixava cada um numa visão).
+ * Barra Catálogo | Lista | Filtros (ícone) e os chips dos filtros ativos (cada chip tira o seu filtro).
+ * SU1: a barra é o componente único `BarraVisaoBusca`, também usado pela Nova venda (que importa esta barra); a visão
+ * só vive em memória e abre em Catálogo (a preferência gravada por aparelho deixava cada um numa visão).
  */
 export function BarraProdutos(props: {
   api: Api;
@@ -29,50 +30,7 @@ export function BarraProdutos(props: {
 
   return (
     <Stack gap="xs">
-      <Group gap="xs" wrap="nowrap">
-        <SegmentedControl
-          data-visao-produtos={props.visao}
-          aria-label="Visão das peças"
-          size="md"
-          fullWidth
-          value={props.visao}
-          onChange={(v) => props.aoMudarVisao(v === 'catalogo' ? 'catalogo' : 'lista')}
-          // Mantém o trilho da PR03: com ele o texto da opção marcada tem AA nos 2 temas (no tema escuro a Nova venda ainda não tem).
-          className="ailow-visao"
-          style={{ flex: 1 }}
-          styles={{ label: { minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
-          data={[
-            {
-              value: 'lista',
-              label: (
-                <Center style={{ gap: 8 }}>
-                  <IconList size={18} stroke={1.75} aria-hidden />
-                  <span>Lista</span>
-                </Center>
-              ),
-            },
-            {
-              value: 'catalogo',
-              label: (
-                <Center style={{ gap: 8 }}>
-                  <IconLayoutGrid size={18} stroke={1.75} aria-hidden />
-                  <span>Catálogo</span>
-                </Center>
-              ),
-            },
-          ]}
-        />
-        <Button
-          h={48}
-          px="sm"
-          variant={n > 0 ? 'light' : 'default'}
-          leftSection={<IconFilter size={20} aria-hidden />}
-          aria-haspopup="dialog"
-          onClick={() => setAberto(true)}
-        >
-          {n > 0 ? `Filtros (${n})` : 'Filtros'}
-        </Button>
-      </Group>
+      <BarraVisaoBusca visao={props.visao} aoTrocarVisao={props.aoMudarVisao} filtrosAtivos={n} aoAbrirFiltros={() => setAberto(true)} />
 
       {n > 0 && (
         <Group gap="xs" data-filtros-ativos>
