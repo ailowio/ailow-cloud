@@ -207,9 +207,20 @@ export async function enviarPedido(c: pg.PoolClient, ctx: Ctx, pedidoId: string)
   if (ped.status !== 'rascunho') throw new ErroCompra('status_invalido');
   await c.query(`UPDATE pedidos_compra SET status = 'enviado', enviado_em = $2 WHERE id = $1`, [pedidoId, ctx.agora]);
   const pedido = (await montar(c, pedidoId)) as Pedido;
+  const empresa = await c.query('SELECT nome FROM empresas WHERE id = $1', [ctx.empresaId]);
   const texto = textoDoPedido({
     numero: pedido.numero,
-    itens: pedido.itens.map((i) => ({ codigo: i.codigo, cor: i.cor, quantidade: i.quantidade })),
+    loja: (empresa.rows[0] as { nome: string } | undefined)?.nome,
+    // Dia do envio no fuso da loja (en-CA formata como AAAA-MM-DD).
+    data: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(ctx.agora),
+    itens: pedido.itens.map((i) => ({
+      codigo: i.codigo,
+      nome: i.nome,
+      cor: i.cor,
+      tamanho: i.tamanho,
+      quantidade: i.quantidade,
+      custoUnitarioCentavos: i.custo_unitario_centavos,
+    })),
   });
   await registrarEvento(c, {
     empresaId: ctx.empresaId,

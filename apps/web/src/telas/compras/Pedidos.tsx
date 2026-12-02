@@ -9,6 +9,7 @@ import type { Api } from '../../api/endpoints';
 import { EstadoVazio, Valor } from '../../componentes';
 import { Paginacao, usePaginacao } from '../../componentes/Paginacao';
 import { filtrarPorBusca } from '../../lib/busca';
+import { hojeEmSaoPaulo } from '../../lib/datas';
 import { ITENS_POR_PAGINA, camposDoPedido } from '../../lib/campos-busca-listas';
 import { useTextoComEspera } from '../../lib/useBuscaNoServidor';
 import { useAcao } from '../config/comum';
@@ -138,7 +139,16 @@ function FichaPedido(props: { api: Api; id: string; aoVoltar: () => void; aoMuda
   function reabrirWhatsApp() {
     const texto = textoDoPedido({
       numero: ped.numero,
-      itens: ped.itens.map((i) => ({ codigo: i.codigo, cor: i.cor, quantidade: i.quantidade })),
+      // Dia do envio no fuso da loja; o nome da loja só vem na 1ª vez (a ficha do pedido não o traz).
+      data: hojeEmSaoPaulo(new Date(ped.enviado_em ?? ped.criado_em)),
+      itens: ped.itens.map((i) => ({
+        codigo: i.codigo,
+        nome: i.nome,
+        cor: i.cor,
+        tamanho: i.tamanho,
+        quantidade: i.quantidade,
+        custoUnitarioCentavos: i.custo_unitario_centavos,
+      })),
     });
     window.open(linkPedidoWhatsApp(ped.fornecedor.whatsapp, texto), '_blank', 'noopener,noreferrer');
   }

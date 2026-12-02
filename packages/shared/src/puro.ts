@@ -5,6 +5,7 @@ export * from './etiquetas-calculos.js';
 export * from './clientes-calculos.js';
 export * from './vendas-calculos.js';
 export * from './compras-calculos.js';
+export * from './whatsapp-texto.js';
 export * from './pessoas-calculos.js';
 export * from './opcoes-grade-padrao.js';
 export * from './eixos-grade-padrao.js';
