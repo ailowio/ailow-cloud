@@ -3,3 +3,5 @@
 # Motivo: chave "AUTH_PEPPER" + literal de teste. Risco aceito: nenhum (não protege dado algum).
 # Revisar em: 2026-12-10 (revisão mensal) — remover se o commit sair do histórico.
 3a1161dbc69c7f5dfc25294e33ff5a4532ed8b63:apps/api/src/config.test.ts:generic-api-key:6
+# Mesmo pepper fictício, repetido no teste de config da S08 (VIACEP_URL). Revisar em: 2026-12-10.
+1deaa21670fff1f4c2ba6c6e829415f89f9e6ec1:apps/api/src/cep-config.test.ts:generic-api-key:7
