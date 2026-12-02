@@ -25,7 +25,9 @@ import { registrarRotasAcesso } from './acesso/rotas.js';
 import { criarHasher } from './acesso/senhas.js';
 import { registrarRotasAdmin } from './admin/rotas.js';
 import { registrarRotasClientes } from './clientes/rotas.js';
+import { registrarRotasCep } from './cep/rotas.js';
 import { registrarRotasCompras } from './compras/rotas.js';
+import { VIACEP_URL_PADRAO } from './config.js';
 import { transformarContrato } from './contrato.js';
 import { contemNul } from './entrada-segura.js';
 import { registrarMetricas } from './metricas.js';
@@ -58,6 +60,10 @@ export interface AppDeps {
   // o da conexão e X-Forwarded-For é ignorado. Número de saltos NÃO funciona no Fastify 5 (falha fechado: todos os
   // clientes cairiam no IP do proxy e dividiriam um balde de rate limit). Confiar em faixa demais deixa forjar o IP.
   trustProxy?: string;
+  // ViaCEP (S08, D-G13): base da API (config VIACEP_URL), timeout e `fetch` injetável (os testes não usam rede).
+  viacepUrl?: string;
+  viacepTimeoutMs?: number;
+  fetchImpl?: typeof fetch;
 }
 
 // Só aceita ids curtos e "inofensivos" vindos do cliente; qualquer outra coisa vira UUID novo
@@ -105,6 +111,9 @@ export async function buildApp({
   totpChave,
   limiteLogin = { max: 10, janelaMs: 60_000 },
   trustProxy = '',
+  viacepUrl = VIACEP_URL_PADRAO,
+  viacepTimeoutMs = 3000,
+  fetchImpl = fetch,
 }: AppDeps): Promise<FastifyInstance> {
   const cifraTotp = criarCifraTotp(totpChave);
   const app = fastify({
@@ -144,6 +153,7 @@ export async function buildApp({
         { name: 'financeiro', description: 'Despesas, contas a pagar, estorno e relatórios (somente Dono)' },
         { name: 'produtos', description: 'Produtos, SKUs, busca e estoque (o Vendedor só consulta, sem custo)' },
         { name: 'clientes', description: 'Clientes: cadastro, edição, busca, ficha e aviso LGPD (Dono e Vendedor); inativar, reativar e excluir (só o Dono)' },
+        { name: 'cep', description: 'Busca de endereço por CEP no ViaCEP, pela API (Dono e Vendedor); só o CEP sai do sistema' },
         { name: 'vendas', description: 'Vendas: finalizar, comprovante, cancelar e relatório (Dono e Vendedor; o mês é só do Dono)' },
         { name: 'compras', description: 'Fornecedores e pedidos de compra (somente Dono); receber é atômico com estoque e parcelas' },
         { name: 'pessoas', description: 'Ponto: bater entrada/saída (Dono e Vendedor) e espelho do mês (o Vendedor só o próprio)' },
@@ -251,6 +261,7 @@ export async function buildApp({
   await registrarRotasEixosGrade(app, deps, guardas);
   await registrarRotasMedidasTamanho(app, deps, guardas);
   await registrarRotasClientes(app, deps, guardas);
+  await registrarRotasCep(app, { baseUrl: viacepUrl, fetchImpl, timeoutMs: viacepTimeoutMs }, guardas);
   await registrarRotasVendas(app, deps, guardas);
   await registrarRotasCompras(app, deps, guardas);
   await registrarRotasPessoas(app, deps, guardas);

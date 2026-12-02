@@ -13253,6 +13253,189 @@
         }
       }
     },
+    "/cep/{cep}": {
+      "get": {
+        "operationId": "get_cep_cep",
+        "summary": "Busca o endereço de um CEP no ViaCEP (aceita com ou sem hífen); só o CEP sai do sistema",
+        "tags": [
+          "cep"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "in": "path",
+            "name": "cep",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cep": {
+                      "type": "string",
+                      "pattern": "^\\d{8}$"
+                    },
+                    "logradouro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "bairro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cidade": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "uf": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "cep",
+                    "logradouro",
+                    "bairro",
+                    "cidade",
+                    "uf"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "erro": {
+                      "type": "string"
+                    },
+                    "mensagem": {
+                      "type": "string"
+                    },
+                    "tentativas_restantes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "erro"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "erro": {
+                      "type": "string"
+                    },
+                    "mensagem": {
+                      "type": "string"
+                    },
+                    "tentativas_restantes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "erro"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "erro": {
+                      "type": "string"
+                    },
+                    "mensagem": {
+                      "type": "string"
+                    },
+                    "tentativas_restantes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "erro"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "erro": {
+                      "type": "string"
+                    },
+                    "mensagem": {
+                      "type": "string"
+                    },
+                    "tentativas_restantes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "erro"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/vendas": {
       "post": {
         "operationId": "post_vendas",
@@ -19495,6 +19678,10 @@
     {
       "name": "clientes",
       "description": "Clientes: cadastro, edição, busca, ficha e aviso LGPD (Dono e Vendedor); inativar, reativar e excluir (só o Dono)"
+    },
+    {
+      "name": "cep",
+      "description": "Busca de endereço por CEP no ViaCEP, pela API (Dono e Vendedor); só o CEP sai do sistema"
     },
     {
       "name": "vendas",

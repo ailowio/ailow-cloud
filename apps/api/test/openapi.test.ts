@@ -102,6 +102,7 @@ describe('OpenAPI do módulo de acesso', () => {
     'delete /clientes/{id}',
     'post /clientes/{id}/inativar',
     'post /clientes/{id}/reativar',
+    'get /cep/{cep}',
     'post /vendas',
     'get /vendas/relatorio',
     'get /vendas/lista',

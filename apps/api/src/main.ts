@@ -19,6 +19,7 @@ const app = await buildApp({
   cookieSecure: config.COOKIE_SECURE,
   metricsToken: config.METRICS_TOKEN,
   trustProxy: config.TRUST_PROXY,
+  ...(config.VIACEP_URL !== undefined ? { viacepUrl: config.VIACEP_URL } : {}),
   ...(config.LOGIN_RATE_MAX !== undefined || config.LOGIN_RATE_JANELA_S !== undefined
     ? { limiteLogin: { max: config.LOGIN_RATE_MAX ?? 10, janelaMs: (config.LOGIN_RATE_JANELA_S ?? 60) * 1000 } }
     : {}),
