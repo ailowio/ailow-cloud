@@ -1,44 +1,72 @@
 import { useState } from 'react';
 import { Button, Stack, TextInput } from '@mantine/core';
 import { mascararCelular, normalizarCelular } from '@ailow/shared/puro';
+import type { Api } from '../../api/endpoints';
+import { hojeEmSaoPaulo } from '../../lib/datas';
+import { avisoDoPasso } from '../../componentes/Assistente';
 import { useAcao } from '../config/comum';
+import { CamposExtras } from './CamposExtras';
+import { CAMPOS_EXTRAS, type ExtrasCliente, errosDosExtras, primeiroErro } from './cliente-extras';
 import { mensagemClientes } from './rotulos';
 
-export interface DadosCliente {
+export interface DadosCliente extends ExtrasCliente {
+  nome: string;
+  celular: string;
+}
+
+export interface InicialCliente extends ExtrasCliente {
   nome: string;
   celular: string;
 }
 
 /**
- * Correção de nome e celular do cliente (RF-CLI-05, D8): 2 campos, por isso segue formulário simples. O cadastro novo é
- * o assistente em passos (NovoCliente, S13) e o aviso de finalidade (LGPD) tem botão próprio na ficha. `salvar` chama a API.
+ * Edição do cliente (RF-CLI-05, D8; S09): nome, celular e, na ordem pedida, CPF, aniversário e endereço (CEP com
+ * "Buscar"), todos visíveis. O cadastro novo é o assistente em passos (NovoCliente, com "Mais dados" recolhido) e o
+ * aviso de finalidade (LGPD) tem botão próprio na ficha. `salvar` chama a API; campo extra vazio apaga o dado.
  */
 export function FormCliente<T = void>(props: {
-  // Presente = edição: os campos já vêm preenchidos e "Salvar" só liga quando algo mudou.
-  inicial?: { nome: string; celular: string };
+  api: Api;
+  // Os campos já vêm preenchidos e "Salvar" só liga quando algo mudou.
+  inicial: InicialCliente;
   rotuloSalvar: string;
   sucesso: string;
   salvar: (d: DadosCliente) => Promise<T>;
-  // Recebe o que `salvar` devolveu (ex.: o id do cliente recém-cadastrado).
+  // Recebe o que `salvar` devolveu.
   aoSalvo: (resultado: T) => void;
   aoCancelar?: () => void;
 }) {
-  const [nome, setNome] = useState(props.inicial?.nome ?? '');
-  const [celular, setCelular] = useState(props.inicial ? mascararCelular(props.inicial.celular) : '');
+  const [nome, setNome] = useState(props.inicial.nome);
+  const [celular, setCelular] = useState(mascararCelular(props.inicial.celular));
+  const [extras, setExtras] = useState<ExtrasCliente>(() => {
+    const e = {} as ExtrasCliente;
+    for (const c of CAMPOS_EXTRAS) e[c] = props.inicial[c];
+    return e;
+  });
   // O erro do celular só aparece depois que a pessoa sai do campo: não reclamar no meio da digitação.
   const [celularVisitado, setCelularVisitado] = useState(false);
+  const [tentou, setTentou] = useState(false);
   const { pendente, rodar } = useAcao(mensagemClientes);
 
   const numero = normalizarCelular(celular);
   const celularComErro = celularVisitado && celular.trim() !== '' && numero === null;
-  const mudou = props.inicial === undefined || nome.trim() !== props.inicial.nome || numero !== props.inicial.celular;
+  const erros = errosDosExtras(extras, hojeEmSaoPaulo());
+  const mudou =
+    nome.trim() !== props.inicial.nome ||
+    numero !== props.inicial.celular ||
+    CAMPOS_EXTRAS.some((c) => extras[c].trim() !== props.inicial[c].trim());
   const pronto = nome.trim() !== '' && numero !== null && mudou;
 
   async function salvar() {
     if (!pronto) return;
+    const problema = primeiroErro(erros);
+    if (problema) {
+      setTentou(true);
+      avisoDoPasso(problema);
+      return;
+    }
     let resultado: T | undefined;
     const ok = await rodar(async () => {
-      resultado = await props.salvar({ nome: nome.trim(), celular });
+      resultado = await props.salvar({ ...extras, nome: nome.trim(), celular });
     }, props.sucesso);
     if (ok) props.aoSalvo(resultado as T);
   }
@@ -69,6 +97,13 @@ export function FormCliente<T = void>(props: {
         onBlur={() => setCelularVisitado(true)}
         error={celularComErro ? 'Escreva o celular com DDD e 9 dígitos, por exemplo (21) 98888-0001.' : undefined}
         description={numero !== null ? `Fica ${mascararCelular(numero)}` : undefined}
+      />
+      <CamposExtras
+        api={props.api}
+        valor={extras}
+        aoMudar={(p) => setExtras((x) => ({ ...x, ...p }))}
+        erros={erros}
+        mostrarErros={tentou}
       />
       <Button h={48} onClick={() => void salvar()} loading={pendente} disabled={!pronto}>
         {props.rotuloSalvar}

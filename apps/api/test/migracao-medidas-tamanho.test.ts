@@ -44,8 +44,9 @@ describe('migração medidas-tamanho', () => {
     await rodar('up');
     expect(await existe()).toBe(true);
 
-    // 3 etapas: horario-comercial (S26) e valores-eixo-codigo (PR14a) são posteriores e descem primeiro; depois desce esta.
-    await rodar('down', 3);
+    // 4 etapas: clientes-dados-extras (S07), horario-comercial (S26) e valores-eixo-codigo (PR14a) são posteriores e
+    // descem primeiro; depois desce esta (D-G18).
+    await rodar('down', 4);
     expect(await existe()).toBe(false);
 
     await rodar('up');

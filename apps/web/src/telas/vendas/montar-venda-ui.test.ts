@@ -27,12 +27,16 @@ describe('MontarVenda UI (V03)', () => {
     expect(fonte).toMatch(/id:\s*'fechar'[\s\S]*?destaque:\s*true/);
   });
 
-  it('D-V3: alternância Lista | Catálogo acima da busca; Catálogo embute o assistente', () => {
-    expect(fonte).toContain('SegmentedControl');
-    expect(fonte).toContain('IconList');
-    expect(fonte).toContain('IconLayoutGrid');
+  it('D-V3 / SU1: barra Catálogo | Lista | Filtros acima da busca (componente único); Catálogo embute o assistente', () => {
+    // SU1: o SegmentedControl e os ícones saíram daqui para o componente BarraVisaoBusca (usado via BarraProdutos).
+    expect(fonte).toContain('<BarraProdutos');
     expect(fonte).toMatch(/embutido/);
-    expect(fonte.indexOf('<SegmentedControl')).toBeLessThan(fonte.indexOf('label="Buscar"'));
+    expect(fonte.indexOf('<BarraProdutos')).toBeLessThan(fonte.indexOf('label="Buscar"'));
+    const barra = readFileSync(new URL('../../componentes/BarraVisaoBusca.tsx', import.meta.url), 'utf8');
+    expect(barra).toContain('SegmentedControl');
+    expect(barra).toContain('IconList');
+    expect(barra).toContain('IconLayoutGrid');
+    expect(barra.indexOf("value: 'catalogo'")).toBeLessThan(barra.indexOf("value: 'lista'"));
   });
 
   it('Novo produto abre no fluxo da venda sem desmontar o carrinho (estado em Vendas)', () => {

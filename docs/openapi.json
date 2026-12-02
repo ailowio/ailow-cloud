@@ -11269,7 +11269,7 @@
     "/clientes": {
       "get": {
         "operationId": "get_clientes",
-        "summary": "Lista e busca clientes por nome ou celular; por padrão só os ativos (inativos: só o Dono)",
+        "summary": "Lista e busca clientes por nome ou celular; por padrão só os ativos (inativos: só o Dono); o CPF sai mascarado",
         "tags": [
           "clientes"
         ],
@@ -11346,6 +11346,62 @@
                           },
                           "criado_em": {
                             "type": "string"
+                          },
+                          "cpf": {
+                            "description": "CPF mascarado, ex.: ***.456.789-**",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "nascimento": {
+                            "description": "AAAA-MM-DD",
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "cep": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "logradouro": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "numero": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "complemento": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "bairro": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "cidade": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "uf": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
                           }
                         },
                         "required": [
@@ -11354,7 +11410,16 @@
                           "celular",
                           "aviso_lgpd_em",
                           "ativo",
-                          "criado_em"
+                          "criado_em",
+                          "cpf",
+                          "nascimento",
+                          "cep",
+                          "logradouro",
+                          "numero",
+                          "complemento",
+                          "bairro",
+                          "cidade",
+                          "uf"
                         ],
                         "additionalProperties": false
                       }
@@ -11469,7 +11534,7 @@
       },
       "post": {
         "operationId": "post_clientes",
-        "summary": "Cadastra um cliente (nome + celular único por empresa; opcionalmente já registra o aviso de finalidade)",
+        "summary": "Cadastra um cliente (nome + celular único por empresa; CPF, aniversário e endereço opcionais; opcionalmente já registra o aviso de finalidade)",
         "tags": [
           "clientes"
         ],
@@ -11492,6 +11557,100 @@
                   "aviso_lgpd": {
                     "default": false,
                     "type": "boolean"
+                  },
+                  "cpf": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "nascimento": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "cep": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 12
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "logradouro": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "numero": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "complemento": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "bairro": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cidade": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "uf": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -11617,7 +11776,7 @@
     "/clientes/{id}": {
       "get": {
         "operationId": "get_clientes_id",
-        "summary": "Ficha do cliente (inclusive inativo)",
+        "summary": "Ficha do cliente (inclusive inativo), com o CPF completo",
         "tags": [
           "clientes"
         ],
@@ -11668,6 +11827,62 @@
                     },
                     "criado_em": {
                       "type": "string"
+                    },
+                    "cpf": {
+                      "description": "CPF completo, só dígitos (11)",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "nascimento": {
+                      "description": "AAAA-MM-DD",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cep": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "logradouro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "numero": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "complemento": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "bairro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cidade": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "uf": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -11676,7 +11891,16 @@
                     "celular",
                     "aviso_lgpd_em",
                     "ativo",
-                    "criado_em"
+                    "criado_em",
+                    "cpf",
+                    "nascimento",
+                    "cep",
+                    "logradouro",
+                    "numero",
+                    "complemento",
+                    "bairro",
+                    "cidade",
+                    "uf"
                   ],
                   "additionalProperties": false
                 }
@@ -11768,7 +11992,7 @@
       },
       "put": {
         "operationId": "put_clientes_id",
-        "summary": "Corrige nome e celular do cliente (o celular segue único por empresa)",
+        "summary": "Corrige nome, celular e dados extras do cliente (campo ausente mantém, null apaga; o celular segue único por empresa)",
         "tags": [
           "clientes"
         ],
@@ -11787,6 +12011,100 @@
                   "celular": {
                     "type": "string",
                     "maxLength": 40
+                  },
+                  "cpf": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "nascimento": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "cep": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 12
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "logradouro": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "numero": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "complemento": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "bairro": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "cidade": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "uf": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -11845,6 +12163,62 @@
                     },
                     "criado_em": {
                       "type": "string"
+                    },
+                    "cpf": {
+                      "description": "CPF completo, só dígitos (11)",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "nascimento": {
+                      "description": "AAAA-MM-DD",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cep": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "logradouro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "numero": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "complemento": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "bairro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cidade": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "uf": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -11853,7 +12227,16 @@
                     "celular",
                     "aviso_lgpd_em",
                     "ativo",
-                    "criado_em"
+                    "criado_em",
+                    "cpf",
+                    "nascimento",
+                    "cep",
+                    "logradouro",
+                    "numero",
+                    "complemento",
+                    "bairro",
+                    "cidade",
+                    "uf"
                   ],
                   "additionalProperties": false
                 }
@@ -12162,6 +12545,62 @@
                     },
                     "criado_em": {
                       "type": "string"
+                    },
+                    "cpf": {
+                      "description": "CPF completo, só dígitos (11)",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "nascimento": {
+                      "description": "AAAA-MM-DD",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cep": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "logradouro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "numero": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "complemento": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "bairro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cidade": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "uf": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -12170,7 +12609,16 @@
                     "celular",
                     "aviso_lgpd_em",
                     "ativo",
-                    "criado_em"
+                    "criado_em",
+                    "cpf",
+                    "nascimento",
+                    "cep",
+                    "logradouro",
+                    "numero",
+                    "complemento",
+                    "bairro",
+                    "cidade",
+                    "uf"
                   ],
                   "additionalProperties": false
                 }
@@ -12315,6 +12763,62 @@
                     },
                     "criado_em": {
                       "type": "string"
+                    },
+                    "cpf": {
+                      "description": "CPF completo, só dígitos (11)",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "nascimento": {
+                      "description": "AAAA-MM-DD",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cep": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "logradouro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "numero": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "complemento": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "bairro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cidade": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "uf": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -12323,7 +12827,16 @@
                     "celular",
                     "aviso_lgpd_em",
                     "ativo",
-                    "criado_em"
+                    "criado_em",
+                    "cpf",
+                    "nascimento",
+                    "cep",
+                    "logradouro",
+                    "numero",
+                    "complemento",
+                    "bairro",
+                    "cidade",
+                    "uf"
                   ],
                   "additionalProperties": false
                 }
@@ -12522,6 +13035,62 @@
                     },
                     "criado_em": {
                       "type": "string"
+                    },
+                    "cpf": {
+                      "description": "CPF completo, só dígitos (11)",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "nascimento": {
+                      "description": "AAAA-MM-DD",
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cep": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "logradouro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "numero": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "complemento": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "bairro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cidade": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "uf": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
                     }
                   },
                   "required": [
@@ -12530,7 +13099,16 @@
                     "celular",
                     "aviso_lgpd_em",
                     "ativo",
-                    "criado_em"
+                    "criado_em",
+                    "cpf",
+                    "nascimento",
+                    "cep",
+                    "logradouro",
+                    "numero",
+                    "complemento",
+                    "bairro",
+                    "cidade",
+                    "uf"
                   ],
                   "additionalProperties": false
                 }
@@ -12646,6 +13224,189 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "erro": {
+                      "type": "string"
+                    },
+                    "mensagem": {
+                      "type": "string"
+                    },
+                    "tentativas_restantes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "erro"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cep/{cep}": {
+      "get": {
+        "operationId": "get_cep_cep",
+        "summary": "Busca o endereço de um CEP no ViaCEP (aceita com ou sem hífen); só o CEP sai do sistema",
+        "tags": [
+          "cep"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "in": "path",
+            "name": "cep",
+            "required": true
+          }
+        ],
+        "security": [
+          {
+            "sessao": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "cep": {
+                      "type": "string",
+                      "pattern": "^\\d{8}$"
+                    },
+                    "logradouro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "bairro": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "cidade": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "uf": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "cep",
+                    "logradouro",
+                    "bairro",
+                    "cidade",
+                    "uf"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "erro": {
+                      "type": "string"
+                    },
+                    "mensagem": {
+                      "type": "string"
+                    },
+                    "tentativas_restantes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "erro"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "erro": {
+                      "type": "string"
+                    },
+                    "mensagem": {
+                      "type": "string"
+                    },
+                    "tentativas_restantes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "erro"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "erro": {
+                      "type": "string"
+                    },
+                    "mensagem": {
+                      "type": "string"
+                    },
+                    "tentativas_restantes": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "erro"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "503": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -18917,6 +19678,10 @@
     {
       "name": "clientes",
       "description": "Clientes: cadastro, edição, busca, ficha e aviso LGPD (Dono e Vendedor); inativar, reativar e excluir (só o Dono)"
+    },
+    {
+      "name": "cep",
+      "description": "Busca de endereço por CEP no ViaCEP, pela API (Dono e Vendedor); só o CEP sai do sistema"
     },
     {
       "name": "vendas",

@@ -10,6 +10,8 @@ function ipOuCidrValido(texto: string): boolean {
   return /^\d{1,3}$/.test(prefixo) && Number(prefixo) <= (versao === 4 ? 32 : 128);
 }
 
+export const VIACEP_URL_PADRAO = 'https://viacep.com.br/ws';
+
 // ENV-04/05: falha cedo, citando o NOME da variável (nunca o valor).
 const configSchema = z.object({
   DATABASE_URL: z
@@ -55,6 +57,26 @@ const configSchema = z.object({
   DB_POOL_MAX: z.preprocess(
     (v) => (v === '' ? undefined : v),
     z.coerce.number().int().min(1).max(50).optional(),
+  ),
+  // Base do ViaCEP (S08, D-G13): só http(s); a barra final é tirada. Ausente ou vazia = VIACEP_URL_PADRAO (aplicado no
+  // main.ts). Sem credencial: o ViaCEP não usa. Existe como variável para apontar um simulador em ambiente de teste.
+  VIACEP_URL: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .refine(
+        (v) => {
+          try {
+            const u = new URL(v);
+            return u.protocol === 'https:' || u.protocol === 'http:';
+          } catch {
+            return false;
+          }
+        },
+        { error: 'deve ser uma URL http(s), ex.: https://viacep.com.br/ws' },
+      )
+      .transform((v) => v.replace(/\/+$/, ''))
+      .optional(),
   ),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });

@@ -1,9 +1,13 @@
 import { useState } from 'react';
-import { Stack, Switch, Text, TextInput } from '@mantine/core';
+import { Button, Collapse, Stack, Switch, Text, TextInput } from '@mantine/core';
+import { IconChevronDown, IconChevronUp } from '@tabler/icons-react';
 import { mascararCelular, normalizarCelular } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
 import { QuadroDoAssistente, avisoDoPasso, usePassoNoHistorico } from '../../componentes/Assistente';
+import { hojeEmSaoPaulo } from '../../lib/datas';
 import { useSalvarComToast } from '../config/comum';
+import { CamposExtras } from './CamposExtras';
+import { EXTRAS_VAZIOS, type ExtrasCliente, errosDosExtras } from './cliente-extras';
 import { PASSOS_CLIENTE, type PassoCliente, type RascunhoCliente, clienteParaApi, validarPassoCliente } from './cliente-passos';
 import { mensagemClientes } from './rotulos';
 
@@ -16,10 +20,15 @@ const TITULOS: Record<PassoCliente, string> = {
 
 /** RF-CLI-01 em passos curtos (nome → celular → aviso → confirmar, S13). O aviso de finalidade (RF-CLI-04) pode ser registrado aqui. */
 export function NovoCliente(props: { api: Api; aoCriar: (id: string) => void; aoCancelar: () => void }) {
-  const [r, setR] = useState<RascunhoCliente>({ nome: '', celular: '', aviso: false });
+  const [r, setR] = useState<RascunhoCliente>({ nome: '', celular: '', aviso: false, extras: EXTRAS_VAZIOS });
+  // "Mais dados (opcional)" nasce recolhido: o fluxo rápido do balcão é só nome e celular (D-G6).
+  const [maisDados, setMaisDados] = useState(false);
+  const [tentou, setTentou] = useState(false);
   const { atual, indice, ultimo, avancar, recuar } = usePassoNoHistorico(PASSOS_CLIENTE);
   const { pendente, rodar } = useSalvarComToast(mensagemClientes);
   const mudar = (parcial: Partial<RascunhoCliente>) => setR((x) => ({ ...x, ...parcial }));
+  const extras = r.extras ?? EXTRAS_VAZIOS;
+  const mudarExtras = (parcial: Partial<ExtrasCliente>) => mudar({ extras: { ...extras, ...parcial } });
   const numero = normalizarCelular(r.celular);
 
   async function salvar() {
@@ -36,6 +45,11 @@ export function NovoCliente(props: { api: Api; aoCriar: (id: string) => void; ao
   function principal() {
     const problema = validarPassoCliente(atual, r);
     if (problema) {
+      // Problema nos extras: abre a seção para a pessoa ver qual campo corrigir.
+      if (atual === 'confirmar') {
+        setTentou(true);
+        setMaisDados(true);
+      }
       avisoDoPasso(problema);
       return;
     }
@@ -88,21 +102,41 @@ export function NovoCliente(props: { api: Api; aoCriar: (id: string) => void; ao
         <Switch
           size="lg"
           label="Já avisei para que uso o celular"
-          description="Avise o cliente que o número serve para falar da compra e das novidades da loja. Fica registrada a data."
+          description="Avise o cliente que o número serve para falar da compra e das novidades da loja. Se for guardar CPF, aniversário ou endereço, avise também: o CPF é para a nota fiscal e o aniversário e o endereço, para campanhas e ofertas. Fica registrada a data."
           checked={r.aviso}
           onChange={(e) => mudar({ aviso: e.currentTarget.checked })}
         />
       )}
 
       {atual === 'confirmar' && (
-        <Stack gap={4} p="sm" className="ailow-cartao">
-          <Text fw={650} fz="lg" style={{ overflowWrap: 'anywhere' }}>
-            {r.nome.trim()}
-          </Text>
-          <Text c="dimmed" style={{ fontVariantNumeric: 'tabular-nums' }}>
-            {numero !== null ? mascararCelular(numero) : r.celular}
-          </Text>
-          <Text>{r.aviso ? 'Aviso sobre o celular: já feito' : 'Aviso sobre o celular: ainda não feito'}</Text>
+        <Stack gap="md">
+          <Stack gap={4} p="sm" className="ailow-cartao">
+            <Text fw={650} fz="lg" style={{ overflowWrap: 'anywhere' }}>
+              {r.nome.trim()}
+            </Text>
+            <Text c="dimmed" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {numero !== null ? mascararCelular(numero) : r.celular}
+            </Text>
+            <Text>{r.aviso ? 'Aviso sobre o celular: já feito' : 'Aviso sobre o celular: ainda não feito'}</Text>
+          </Stack>
+          <Button
+            variant="default"
+            h={48}
+            aria-expanded={maisDados}
+            rightSection={maisDados ? <IconChevronUp aria-hidden /> : <IconChevronDown aria-hidden />}
+            onClick={() => setMaisDados((x) => !x)}
+          >
+            Mais dados (opcional)
+          </Button>
+          <Collapse expanded={maisDados}>
+            <CamposExtras
+              api={props.api}
+              valor={extras}
+              aoMudar={mudarExtras}
+              erros={errosDosExtras(extras, hojeEmSaoPaulo())}
+              mostrarErros={tentou}
+            />
+          </Collapse>
         </Stack>
       )}
     </QuadroDoAssistente>

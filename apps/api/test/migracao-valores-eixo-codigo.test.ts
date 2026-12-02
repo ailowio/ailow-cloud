@@ -48,8 +48,9 @@ describe('migração valores-eixo-codigo', () => {
     await rodar('up');
     expect(await estado()).toEqual({ tem_codigo: true, tem_indice: true });
 
-    // 2 etapas: a horario-comercial (S26) é posterior e desce primeiro; depois desce esta.
-    await rodar('down', 2);
+    // 3 etapas: clientes-dados-extras (S07) e horario-comercial (S26) são posteriores e descem primeiro; depois desce
+    // esta (D-G18).
+    await rodar('down', 3);
     expect(await estado()).toEqual({ tem_codigo: false, tem_indice: false });
 
     await rodar('up');
