@@ -46,7 +46,9 @@ for (const tema of TEMAS) {
     await expect(grade.getByRole('button')).toHaveCount(4);
     await medirAcoes(page, 4);
 
-    // Alternância acima da busca; Lista é o padrão.
+    // Alternância acima da busca; D-G12/C1: o padrão agora é Catálogo, 1 toque leva à Lista.
+    await expect(page.getByRole('radio', { name: 'Catálogo' })).toBeChecked();
+    await page.locator('label', { hasText: 'Lista' }).click();
     const lista = page.getByRole('radio', { name: 'Lista' });
     await expect(lista).toBeChecked();
     const yAlternancia = (await page.getByRole('radiogroup').first().boundingBox())!.y;

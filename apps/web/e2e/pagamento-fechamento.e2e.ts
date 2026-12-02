@@ -37,6 +37,7 @@ async function irAoFechamento(page: Page, tema: (typeof TEMAS)[number], preco: n
   await page.addInitScript((t) => localStorage.setItem('mantine-color-scheme-value', t), tema);
   await abrirInicio(page);
   await page.getByRole('button', { name: 'Vendas' }).click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/C1: a Nova venda abre em Catálogo
   await page.getByLabel('Buscar').fill(codigo);
   await page.locator('[data-toque="peca"]', { hasText: codigo }).click();
   await page.getByRole('button', { name: 'Finalizar', exact: true }).click();

@@ -1,5 +1,6 @@
 // Regras puras da venda (S10, RN-01/02/05, RF-VEN-05/07/09). Sem Zod: o app web usa estas funções por `@ailow/shared/puro`.
 // Dinheiro é inteiro em centavos. Desconto percentual trunca o centavo (1% de R$ 0,50 = 0). Sem teto por perfil (D19).
+import { blocosWhatsApp, negritoWhatsApp } from './whatsapp-texto.js';
 
 // O mesmo teto do lançamento (R$ 20 milhões). Duplicado de propósito: este arquivo não pode importar Zod (vai para o navegador).
 const TETO_CENTAVOS = 2_000_000_000;
@@ -67,7 +68,8 @@ function reais(centavos: number): string {
 
 // Rótulos próprios: este arquivo não importa nada do web nem do Zod.
 const ROTULO_FORMA: Record<string, string> = { dinheiro: 'Dinheiro', pix: 'Pix', debito: 'Débito', credito: 'Crédito' };
-const SEPARADOR = '--------------------';
+// 📋 U+1F4CB (Unicode 6.0, 1 code point, sem variação): o 🧾 U+1F9FE (Unicode 11) chegava como "?" no aparelho do Pedro.
+const EMOJI_COMPROVANTE = '\u{1F4CB}';
 
 /**
  * D-V11 / D-V5: mensagem do WhatsApp (e da versão imprimível), com `*negrito*` do WhatsApp.
@@ -75,7 +77,7 @@ const SEPARADOR = '--------------------';
  */
 export function textoDoComprovante(v: {
   numero: number;
-  itens: { nome: string; quantidade: number; tamanho?: string; cor?: string; totalCentavos: number }[];
+  itens: { nome: string; quantidade: number; tamanho?: string; cor?: string; totalCentavos: number; precoUnitarioCentavos?: number }[];
   totalCentavos: number;
   loja?: string;
   data?: string;
@@ -85,24 +87,30 @@ export function textoDoComprovante(v: {
   const titulo = v.loja?.trim() ? v.loja.trim() : 'Comprovante de compra';
   const [ano, mes, dia] = (v.data ?? '').split('-');
   const quando = ano && mes && dia ? ` · ${dia}/${mes}/${ano}` : '';
-  const blocos = v.itens.map((i) => {
-    const detalhe = [i.tamanho ? `Tamanho: ${i.tamanho}` : '', i.cor ? `Cor: ${i.cor}` : ''].filter(Boolean).join(' · ');
-    return [`${i.quantidade}× ${i.nome}`, ...(detalhe ? [detalhe] : []), reais(i.totalCentavos)].join('\n');
+  // Um bloco por item (linha em branco entre eles); nada depende de largura fixa (a fonte do WhatsApp é proporcional).
+  const itens = v.itens.map((i) => {
+    const unitario = i.precoUnitarioCentavos ?? Math.round(i.totalCentavos / Math.max(i.quantidade, 1));
+    const caracteristicas = [i.cor, i.tamanho].filter(Boolean).join(' · ');
+    const qtdPreco = `${i.quantidade} × ${reais(unitario)}`;
+    return [
+      negritoWhatsApp(i.nome),
+      caracteristicas ? `${caracteristicas} · ${qtdPreco}` : qtdPreco,
+      `Subtotal do item: ${reais(i.totalCentavos)}`,
+    ];
   });
-  const desconto = v.descontoCentavos && v.descontoCentavos > 0 ? [`Desconto: -${reais(v.descontoCentavos)}`] : [];
+  const desconto = v.descontoCentavos && v.descontoCentavos > 0 ? v.descontoCentavos : 0;
   const formas = (v.pagamentos ?? []).map((p) => `${ROTULO_FORMA[p.forma] ?? p.forma}: ${reais(p.valorCentavos)}`);
-  return [
-    `🧾 *${titulo}*`,
-    `Venda ${v.numero}${quando}`,
-    SEPARADOR,
-    ...blocos,
-    SEPARADOR,
-    ...desconto,
-    `*Total: ${reais(v.totalCentavos)}*`,
-    ...formas,
-    SEPARADOR,
-    'Agradecemos a preferência! 🙏',
-  ].join('\n');
+  return blocosWhatsApp([
+    [`${EMOJI_COMPROVANTE} ${negritoWhatsApp(titulo)}`, `Venda ${v.numero}${quando}`],
+    ...itens,
+    [
+      `Subtotal: ${reais(v.totalCentavos + desconto)}`,
+      desconto > 0 ? `Desconto: -${reais(desconto)}` : '',
+      negritoWhatsApp(`Total: ${reais(v.totalCentavos)}`),
+    ],
+    formas.length > 0 ? [negritoWhatsApp('Pagamento'), ...formas] : [],
+    ['Agradecemos a preferência! 🙏'],
+  ]);
 }
 
 /** Abre a conversa do cliente com o comprovante já escrito (RF-VEN-07). Celular normalizado, sem o 55. */

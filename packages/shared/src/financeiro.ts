@@ -144,7 +144,18 @@ export const estornoVendaResponseSchema = z.object({ ids: z.array(z.uuid()).min(
 export const SITUACOES_CONTA = ['vencida', 'hoje', 'proximos_7_dias', 'depois'] as const;
 export const situacaoContaSchema = z.enum(SITUACOES_CONTA);
 export type SituacaoConta = z.infer<typeof situacaoContaSchema>;
-export const contaAPagarSchema = lancamentoSchema.extend({ situacao: situacaoContaSchema });
+export const contaAPagarSchema = lancamentoSchema.extend({
+  situacao: situacaoContaSchema,
+  // S20 · E1: só a parcela de compra traz o pedido e o fornecedor (aditivo e opcional; despesa/receita: null ou ausente).
+  pedido_numero: z.number().int().nullable().optional(),
+  fornecedor_nome: z.string().nullable().optional(),
+  // Posição da parcela no pedido ("1/2"): parcela_numero de parcelas_total.
+  parcela_numero: z.number().int().nullable().optional(),
+  parcelas_total: z.number().int().nullable().optional(),
+  // S22 · E4: lançamento de venda traz o número da venda e o cliente (null = "Sem cliente"); demais contas: ausente/null.
+  venda_numero: z.number().int().nullable().optional(),
+  cliente_nome: z.string().nullable().optional(),
+});
 export type ContaAPagar = z.infer<typeof contaAPagarSchema>;
 export const contasAPagarResponseSchema = z.object({
   // "Hoje" segundo o servidor (America/Sao_Paulo): a tela não decide o que é vencido.
@@ -152,7 +163,82 @@ export const contasAPagarResponseSchema = z.object({
   contas: z.array(contaAPagarSchema),
 });
 // Contas a receber (ADR 015): mesmo formato, só com as ENTRADAS em aberto.
-export const contasAReceberResponseSchema = contasAPagarResponseSchema;
+export const contasAReceberResponseSchema = contasAPagarResponseSchema.extend({
+  // S22 · E4 (D-G9): só com `situacao=recebidas` — o mês listado (de/ate, datas de São Paulo, inclusive).
+  de: dataSchema.optional(),
+  ate: dataSchema.optional(),
+});
+export type ContasAReceberResposta = z.infer<typeof contasAReceberResponseSchema>;
+// `abertas` (padrão) = comportamento de sempre; `recebidas` = entradas já recebidas (inclui vendas) do mês de `data`
+// (omitido = mês de hoje). Recorte mensal: a venda é diária, então um mês de recebidas é o que cabe numa tela com paginação.
+export const SITUACOES_RECEBER = ['abertas', 'recebidas'] as const;
+export const contasAReceberQuerySchema = z.object({
+  situacao: z.enum(SITUACOES_RECEBER).default('abertas'),
+  data: dataSchema.optional(),
+});
+
+// S21 · E2/E3: detalhe do que originou uma parcela (leitura). `tipo` diz qual dos blocos vem preenchido:
+// compra ⇒ `compra`; venda ⇒ `venda`; despesa/receita/estorno ⇒ só `conta` (a própria conta).
+const itemOrigemSchema = z.object({
+  produto_nome: z.string(),
+  codigo: z.string(),
+  cor: z.string(),
+  tamanho: z.string(),
+  quantidade: z.number().int(),
+  valor_unitario_centavos: z.number().int(),
+  subtotal_centavos: z.number().int(),
+});
+export const origemContaSchema = z.object({
+  tipo: z.enum(['compra', 'venda', 'manual']),
+  conta: z.object({
+    id: z.uuid(),
+    tipo: tipoLancamentoSchema,
+    descricao: z.string().nullable(),
+    categoria: z.string().nullable(),
+    valor_centavos: z.number().int(),
+    forma_pagamento: formaPagamentoSchema.nullable(),
+    vencimento: dataSchema,
+    status: statusLancamentoSchema,
+  }),
+  compra: z
+    .object({
+      pedido_id: z.uuid(),
+      numero: z.number().int(),
+      status: z.string(),
+      fornecedor_nome: z.string(),
+      criado_em: z.iso.datetime(),
+      recebido_em: z.iso.datetime().nullable(),
+      total_centavos: z.number().int(),
+      itens: z.array(itemOrigemSchema),
+      parcelas: z.array(
+        z.object({
+          numero: z.number().int(),
+          vencimento: dataSchema,
+          valor_centavos: z.number().int(),
+          status: statusLancamentoSchema,
+          forma_pagamento: formaPagamentoSchema.nullable(),
+          // true = a parcela em que a pessoa tocou.
+          atual: z.boolean(),
+        }),
+      ),
+    })
+    .nullable(),
+  venda: z
+    .object({
+      venda_id: z.uuid(),
+      numero: z.number().int(),
+      status: z.string(),
+      cliente_nome: z.string().nullable(),
+      criado_em: z.iso.datetime(),
+      subtotal_centavos: z.number().int(),
+      desconto_centavos: z.number().int(),
+      total_centavos: z.number().int(),
+      itens: z.array(itemOrigemSchema),
+      pagamentos: z.array(z.object({ forma: formaPagamentoSchema, valor_centavos: z.number().int() })),
+    })
+    .nullable(),
+});
+export type OrigemConta = z.infer<typeof origemContaSchema>;
 
 // Relatório (RF-FIN-05) e extrato do dia.
 export const relatorioQuerySchema = z.object({

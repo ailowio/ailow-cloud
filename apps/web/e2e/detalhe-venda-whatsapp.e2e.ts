@@ -38,7 +38,8 @@ test(`detalhe da venda (${tema}): WhatsApp usa o celular corrigido e traz tamanh
   const href = (await zap.getAttribute('href')) ?? '';
   expect(href.startsWith(`https://wa.me/55${celularNovo}?text=`), 'celular atual').toBe(true);
   expect(href).not.toContain(celularErrado);
-  expect(decodeURIComponent(href)).toContain('Tamanho:');
+  // D-G12/C3-C4: o item agora é "cor · tamanho · qtd × preço" (sem o rótulo "Tamanho:").
+  expect(decodeURIComponent(href)).toMatch(/ · \d+ × R\$ /);
   await expect(modal.getByRole('button', { name: 'Imprimir' })).toBeVisible();
   const estouro = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(estouro, 'sem rolagem horizontal').toBe(false);
