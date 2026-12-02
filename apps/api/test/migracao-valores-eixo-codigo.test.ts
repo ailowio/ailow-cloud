@@ -48,7 +48,8 @@ describe('migração valores-eixo-codigo', () => {
     await rodar('up');
     expect(await estado()).toEqual({ tem_codigo: true, tem_indice: true });
 
-    await rodar('down', 1);
+    // 2 etapas: clientes-dados-extras (S07) é posterior e desce primeiro; depois desce esta.
+    await rodar('down', 2);
     expect(await estado()).toEqual({ tem_codigo: false, tem_indice: false });
 
     await rodar('up');
