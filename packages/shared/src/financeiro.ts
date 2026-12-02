@@ -144,7 +144,15 @@ export const estornoVendaResponseSchema = z.object({ ids: z.array(z.uuid()).min(
 export const SITUACOES_CONTA = ['vencida', 'hoje', 'proximos_7_dias', 'depois'] as const;
 export const situacaoContaSchema = z.enum(SITUACOES_CONTA);
 export type SituacaoConta = z.infer<typeof situacaoContaSchema>;
-export const contaAPagarSchema = lancamentoSchema.extend({ situacao: situacaoContaSchema });
+export const contaAPagarSchema = lancamentoSchema.extend({
+  situacao: situacaoContaSchema,
+  // S20 · E1: só a parcela de compra traz o pedido e o fornecedor (aditivo e opcional; despesa/receita: null ou ausente).
+  pedido_numero: z.number().int().nullable().optional(),
+  fornecedor_nome: z.string().nullable().optional(),
+  // Posição da parcela no pedido ("1/2"): parcela_numero de parcelas_total.
+  parcela_numero: z.number().int().nullable().optional(),
+  parcelas_total: z.number().int().nullable().optional(),
+});
 export type ContaAPagar = z.infer<typeof contaAPagarSchema>;
 export const contasAPagarResponseSchema = z.object({
   // "Hoje" segundo o servidor (America/Sao_Paulo): a tela não decide o que é vencido.

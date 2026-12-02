@@ -170,13 +170,29 @@ export async function registrarRotasFinanceiro(app: FastifyInstance, deps: Deps,
     const quando = agora();
     return withEmpresa(pool, s.empresaId, async (c) => {
       const hoje = await hojeEm(c, quando);
+      // Parcela de compra: número do pedido, fornecedor e "k de n" (S20 · E1). Só leitura das tabelas de Compras,
+      // dentro do `withEmpresa` (RLS força a empresa); despesa e receita ficam com NULL nestes campos.
       const r = await c.query(
         `SELECT ${COLUNAS},
                 CASE WHEN lancamentos.vencimento < $1::date THEN 'vencida'
                      WHEN lancamentos.vencimento = $1::date THEN 'hoje'
                      WHEN lancamentos.vencimento <= $1::date + 7 THEN 'proximos_7_dias'
-                     ELSE 'depois' END AS situacao
+                     ELSE 'depois' END AS situacao,
+                pc.numero AS pedido_numero,
+                pc.fornecedor_nome,
+                pc.parcela_numero,
+                pc.parcelas_total
            FROM lancamentos
+           LEFT JOIN LATERAL (
+                  SELECT p.numero,
+                         f.nome AS fornecedor_nome,
+                         pp.ordem + 1 AS parcela_numero,
+                         (SELECT count(*)::int FROM parcelas_pedido_compra t WHERE t.pedido_id = p.id) AS parcelas_total
+                    FROM pedidos_compra p
+                    JOIN fornecedores f ON f.empresa_id = p.empresa_id AND f.id = p.fornecedor_id
+                    LEFT JOIN parcelas_pedido_compra pp ON pp.pedido_id = p.id AND pp.lancamento_id = lancamentos.id
+                   WHERE lancamentos.origem_tipo = 'compra' AND p.id = lancamentos.origem_id
+                ) pc ON true
           WHERE status = 'aberto' AND tipo = $2
           ORDER BY lancamentos.vencimento, criado_em, id
           LIMIT ${LIMITE_LINHAS}`,

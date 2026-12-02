@@ -1,4 +1,4 @@
-import type { FormaPagamento, Lancamento, SituacaoConta, TipoCategoria } from '@ailow/shared';
+import type { ContaAPagar, FormaPagamento, Lancamento, SituacaoConta, TipoCategoria } from '@ailow/shared';
 import { mensagemGenerica } from '../../acesso/mensagens';
 import type { ErroApi } from '../../api/cliente';
 
@@ -26,6 +26,20 @@ export const tituloLancamento = (l: { descricao: string | null; origem_tipo: Ori
   l.descricao ?? ORIGENS[l.origem_tipo];
 
 type OrigemLancamento = Lancamento['origem_tipo'];
+
+type CamposDaConta = Pick<ContaAPagar, 'descricao'> &
+  Partial<Pick<ContaAPagar, 'pedido_numero' | 'fornecedor_nome' | 'parcela_numero' | 'parcelas_total'>>;
+
+/** S20 · E1: parcela de compra = "Pedido N · Fornecedor X"; despesa e receita manuais seguem com a descrição. */
+export function tituloDaConta(c: CamposDaConta): string {
+  if (c.pedido_numero == null) return c.descricao ?? 'Conta';
+  return c.fornecedor_nome ? `Pedido ${c.pedido_numero} · ${c.fornecedor_nome}` : `Pedido ${c.pedido_numero}`;
+}
+
+/** "parcela 1/2" só para parcela de compra; as demais contas não têm. */
+export function rotuloParcelaDaConta(c: CamposDaConta): string | null {
+  return c.parcela_numero != null && c.parcelas_total != null ? `parcela ${c.parcela_numero}/${c.parcelas_total}` : null;
+}
 
 const ROTULOS_SITUACAO: Record<SituacaoConta, string> = {
   vencida: 'Vencidas',

@@ -11,7 +11,7 @@ import { useTextoComEspera } from '../../lib/useBuscaNoServidor';
 import { formatarData } from '../../lib/datas';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
 import { EstornarModal, PagarModal } from './Modais';
-import { SITUACOES, rotuloSituacao } from './rotulos';
+import { SITUACOES, rotuloParcelaDaConta, rotuloSituacao, tituloDaConta } from './rotulos';
 
 const SEM_CONTAS: ContaAPagar[] = [];
 
@@ -49,7 +49,7 @@ export function ContasAPagar({ api, aoNovaDespesa, lado = 'pagar' }: { api: Api;
   // A API entrega todas as contas em aberto (sem corte): busca ampla e paginação no cliente.
   const todas = carga.fase === 'pronto' ? carga.dados.contas : SEM_CONTAS;
   const filtradas = useMemo(
-    () => filtrarPorBusca(todas, busca, (c) => camposDaConta(c, rotuloSituacao(c.situacao))),
+    () => filtrarPorBusca(todas, busca, (c) => camposDaConta({ ...c, descricao: tituloDaConta(c) }, rotuloSituacao(c.situacao))),
     [todas, busca],
   );
   const pag = usePaginacao(filtradas, ITENS_POR_PAGINA);
@@ -110,11 +110,12 @@ export function ContasAPagar({ api, aoNovaDespesa, lado = 'pagar' }: { api: Api;
             </Group>
             {doGrupo.map((c) => (
               <Stack key={c.id} gap="xs" p="md" className="ailow-cartao">
-                <Text fw={650} fz="lg" style={{ overflowWrap: 'anywhere' }}>
-                  {c.descricao ?? 'Conta'}
+                <Text fw={650} fz="lg" data-conta-titulo style={{ overflowWrap: 'anywhere' }}>
+                  {tituloDaConta(c)}
                 </Text>
                 <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
                   {c.categoria ? `${c.categoria} · ` : ''}
+                  {rotuloParcelaDaConta(c) ? `${rotuloParcelaDaConta(c)} · ` : ''}
                   {t.data} {formatarData(c.vencimento)}
                 </Text>
                 <Text fz="xl">
@@ -123,7 +124,7 @@ export function ContasAPagar({ api, aoNovaDespesa, lado = 'pagar' }: { api: Api;
                 <Button h={48} onClick={() => setPagando(c)}>
                   {t.baixar}
                 </Button>
-                <Button h={48} variant="default" onClick={() => setCancelando(c)} aria-label={`Cancelar conta ${c.descricao ?? ''}`}>
+                <Button h={48} variant="default" onClick={() => setCancelando(c)} aria-label={`Cancelar conta ${tituloDaConta(c)}`}>
                   Cancelar conta
                 </Button>
               </Stack>
@@ -139,7 +140,7 @@ export function ContasAPagar({ api, aoNovaDespesa, lado = 'pagar' }: { api: Api;
         <EstornarModal
           api={api}
           titulo="Cancelar esta conta?"
-          alvo={{ id: cancelando.id, descricao: cancelando.descricao ?? 'Conta', valor_centavos: cancelando.valor_centavos }}
+          alvo={{ id: cancelando.id, descricao: tituloDaConta(cancelando), valor_centavos: cancelando.valor_centavos }}
           aoFechar={fechar}
           aoEstornado={fechar}
         />
