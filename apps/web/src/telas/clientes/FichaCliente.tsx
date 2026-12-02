@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Badge, Button, Stack, Text } from '@mantine/core';
 import { Modal } from '../../componentes/navegacao';
-import { IconBrandWhatsapp } from '@tabler/icons-react';
+import { IconBrandWhatsapp, IconPencil } from '@tabler/icons-react';
+import { formatarData, hojeEmSaoPaulo } from '../../lib/datas';
 import type { Cliente } from '@ailow/shared';
 import { linkWhatsApp, mascararCelular } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
@@ -100,6 +101,9 @@ function Conteudo(props: { api: Api; dono: boolean; cliente: Cliente; aoMudar: (
         <Text c="dimmed" fz="lg" style={{ fontVariantNumeric: 'tabular-nums' }}>
           {mascararCelular(c.celular)}
         </Text>
+        <Text c="dimmed" size="sm">
+          Cliente desde {formatarData(hojeEmSaoPaulo(new Date(c.criado_em)))}
+        </Text>
       </Stack>
 
       <Stack gap="xs">
@@ -113,8 +117,8 @@ function Conteudo(props: { api: Api; dono: boolean; cliente: Cliente; aoMudar: (
         >
           Chamar no WhatsApp
         </Button>
-        <Button h={48} variant="default" onClick={() => setEditando(true)}>
-          Corrigir nome ou celular
+        <Button h={48} variant="default" leftSection={<IconPencil aria-hidden />} onClick={() => setEditando(true)}>
+          Editar
         </Button>
       </Stack>
 
