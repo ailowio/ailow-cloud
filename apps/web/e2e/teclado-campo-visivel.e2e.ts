@@ -37,8 +37,11 @@ async function tocarEAbrirTeclado(page: Page, campo: Locator, rotulo: string) {
   await campo.click();
   await expect(campo).toBeFocused();
   const antes = await dentroDaAreaVisivel(page, campo);
-  expect(antes.campo.fim, `${rotulo}: com a tela cheia o campo fica abaixo da altura que sobra com o teclado ${JSON.stringify(antes)}`).toBeGreaterThan(ALTURA_COM_TECLADO);
-  await page.setViewportSize({ width: 360, height: ALTURA_COM_TECLADO });
+  // O "teclado" sobe até esconder o campo inteiro: no máximo 340 px de altura útil, ou menos quando o formulário é
+  // curto e o campo não alcança o pé da tela (layout do CI). Assim o teste não depende de quanto a página rola.
+  const alturaComTeclado = Math.max(200, Math.min(ALTURA_COM_TECLADO, antes.campo.topo));
+  expect(antes.campo.fim, `${rotulo}: com a tela cheia o campo fica abaixo da altura que sobra com o teclado ${JSON.stringify(antes)}`).toBeGreaterThan(alturaComTeclado);
+  await page.setViewportSize({ width: 360, height: alturaComTeclado });
   // O ajuste pode esperar o teclado "terminar de abrir": dá até 2 s e confere o estado final.
   await expect
     .poll(async () => (await dentroDaAreaVisivel(page, campo)).dentro, {
@@ -46,7 +49,7 @@ async function tocarEAbrirTeclado(page: Page, campo: Locator, rotulo: string) {
       message: `${rotulo}: campo inteiro na área visível depois do teclado abrir`,
     })
     .toBe(true);
-  expect((await dentroDaAreaVisivel(page, campo)).visual.fim, `${rotulo}: a janela encolheu`).toBeLessThanOrEqual(ALTURA_COM_TECLADO);
+  expect((await dentroDaAreaVisivel(page, campo)).visual.fim, `${rotulo}: a janela encolheu`).toBeLessThanOrEqual(alturaComTeclado);
 }
 
 test('Fechamento da venda: o campo tocado fica visível depois do teclado abrir (2 campos, "nem sempre")', async ({ page }) => {
