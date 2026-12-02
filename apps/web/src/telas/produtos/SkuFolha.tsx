@@ -153,14 +153,15 @@ function CustoDaVariacao(props: { api: Api; skuId: string; geral: number; propri
         {salvo === null ? `Usa o custo geral: ${formatarReais(props.geral)}.` : `Custo próprio: ${formatarReais(salvo)} (o geral é ${formatarReais(props.geral)}).`}
       </Text>
       <CampoDinheiro label="Custo desta variação" opcional placeholder={mascaraCentavos(props.geral)} valor={valor} aoMudar={setValor} />
-      <Group grow gap="xs" wrap="nowrap">
+      {/* L-0015: a 360 px os 2 rótulos não cabem lado a lado; empilhados, cada um ocupa a largura toda do card. */}
+      <Stack gap="xs">
         <Button h={48} variant="default" disabled={salvo === null || pendente} onClick={() => void gravar(null)}>
           Voltar ao custo geral
         </Button>
         <Button h={48} loading={pendente} disabled={!mudou || valor === null} onClick={() => void gravar(valor)}>
           Salvar custo
         </Button>
-      </Group>
+      </Stack>
     </Stack>
   );
 }

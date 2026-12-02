@@ -120,8 +120,11 @@ function Lista(props: { api: Api; dono: boolean; buscaInicial: string; aoNovo: (
   return (
     <Stack gap="md">
       {props.dono && (
-        // UXM-10: menu em ícones, 3 colunas. "Chegou mercadoria" e "Ajustar estoque" ficam no pop-up de cada produto.
+        // UXM-10: menu em ícones. B7 (D-G12): 4 colunas numa linha, mesma grade compacta de Vendas.
+        // "Chegou mercadoria" e "Ajustar estoque" ficam no pop-up de cada produto.
         <GradeAcoes
+          cols={4}
+          densidade="compacta"
           acoes={[
             { id: 'novo', rotulo: 'Novo produto', icone: <IconPlus size={32} stroke={1.75} />, aoTocar: props.aoNovo },
             { id: 'etiquetas', rotulo: 'Etiquetas', icone: <IconQrcode size={32} stroke={1.75} />, aoTocar: props.aoEtiquetas },
