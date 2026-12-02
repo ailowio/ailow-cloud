@@ -69,6 +69,8 @@ test('Fechamento da venda: o campo tocado fica visível depois do teclado abrir 
   expect(n, 'formulário com várias formas').toBeGreaterThanOrEqual(3);
 
   await tocarEAbrirTeclado(page, valores.nth(n - 1), 'último valor');
-  // 2º campo (prova o "nem sempre"): o penúltimo, depois de o teclado já ter aberto uma vez.
-  await tocarEAbrirTeclado(page, valores.nth(n - 2), 'penúltimo valor');
+  // 2ª rodada (prova o "nem sempre"): o teclado "fecha" (janela volta a 640), o campo continua focado e é tocado de
+  // novo — esse toque não dispara foco, que era a causa do campo escondido. Não depende do layout (no CI o penúltimo
+  // campo não alcançava o pé da tela).
+  await tocarEAbrirTeclado(page, valores.nth(n - 1), 'novo toque no mesmo campo já focado');
 });

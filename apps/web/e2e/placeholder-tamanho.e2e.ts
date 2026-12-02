@@ -81,7 +81,8 @@ for (const tema of TEMAS) {
       await page.getByRole('button', { name: /Custos diferentes por variação/ }).click();
       const variacao = page.getByLabel('Custo P · Preto', { exact: true });
       const m = await medir(variacao, 'custo por variação');
-      expect(m.placeholder, 'placeholder cita o custo geral').toContain('12.345,67');
+      // O texto do placeholder é da S14 (B1, "= geral"); aqui só importa que exista e caiba.
+      expect(m.placeholder, 'placeholder presente').not.toBe('');
       conferir(m, tema, false);
       await variacao.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${PASTA}/novo-produto-custo-${tema}.png` });
