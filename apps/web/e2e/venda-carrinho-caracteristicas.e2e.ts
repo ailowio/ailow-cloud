@@ -50,6 +50,7 @@ for (const tema of TEMAS) {
     await page.addInitScript((t) => localStorage.setItem('mantine-color-scheme-value', t), tema);
     await abrirInicio(page);
     await page.getByRole('button', { name: 'Vendas' }).click();
+    await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/C1: a Nova venda abre em Catálogo
     for (const p of [p1, p2]) {
       await preencherCampo(page.getByLabel('Buscar'), p.codigo);
       await page.locator('[data-toque="peca"]', { hasText: p.codigo }).click();

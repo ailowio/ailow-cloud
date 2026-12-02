@@ -30,6 +30,7 @@ test('UXM-01/02: QuemUsa, Início e Vendas sem rolagem de página e com overscro
   await abrirInicio(page);
   await semScrollDePagina(page, 'Início');
   await page.getByRole('button', { name: 'Vendas' }).click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/C1: a Nova venda abre em Catálogo
   await expect(page.getByLabel('Buscar')).toBeVisible();
   await semScrollDePagina(page, 'Vendas');
 

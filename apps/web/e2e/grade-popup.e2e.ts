@@ -183,6 +183,7 @@ test('Vendas: grade de ações com ícones; cada toque leva à tela certa', asyn
   await expect(page.getByLabel('Buscar')).toBeHidden();
   await page.goto('/');
   await page.getByRole('button', { name: 'Vendas' }).click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/C1: a Nova venda abre em Catálogo
   await expect(page.getByLabel('Buscar')).toBeVisible();
 
   await page.getByLabel('Buscar').fill(peca.codigo);
