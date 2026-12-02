@@ -203,19 +203,28 @@ for (const tema of TEMAS) {
     await principal(page).click();
 
     await passo(page, 'Quais peças?', 2, 3, 'pecas');
-    // As sugestões chegam da API depois de abrir o passo: espera, para medir o botão já no lugar final.
-    await expect(page.getByRole('button', { name: /^\+ / }).first()).toBeVisible();
+    // D-G12 / D2-D3 (S29): o passo agora abre no Catálogo (como a Nova venda); 1 toque em Lista leva à busca e aos
+    // cartões da venda; a quantidade é o stepper do cartão e o custo é editado no resumo (toque na barra do carrinho).
+    await expect(page.getByRole('radio', { name: 'Catálogo' })).toBeChecked();
+    await page.locator('label', { hasText: 'Lista' }).click();
+    // As peças chegam da API depois de abrir o passo: espera, para medir a tela já no lugar final.
+    await expect(page.locator('[data-toque="peca"]').first()).toBeVisible();
     await recusa(page, 'Adicione pelo menos uma peça ao pedido.', 'Quais peças?');
     await page.getByLabel('Buscar peça').fill(`Peça E2E ${s}`);
-    await page.getByRole('button', { name: new RegExp(`^\\+ Peça E2E ${s}`) }).click();
+    await page.locator('[data-toque="peca"]', { hasText: peca.codigo }).click();
+    await page.getByTestId('barra-carrinho').getByRole('button').click();
     await page.getByLabel('Custo unitário').fill('');
     await recusa(page, 'Digite o custo de', 'Quais peças?');
-    await page.getByLabel('Quantidade').fill('3');
+    const mais = page.getByRole('button', { name: new RegExp(`^Mais Peça E2E ${s}`) });
+    await mais.click();
+    await mais.click();
+    await expect(page.locator('[data-qtd-carrinho]')).toHaveText('3');
     await page.getByLabel('Custo unitário').fill('25,50');
     // Voltar do sistema recua para o fornecedor e mantém a escolha e as peças.
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'De quem vai comprar?', level: 2 })).toBeVisible();
     await principal(page).click();
+    await page.getByTestId('barra-carrinho').getByRole('button').click();
     await expect(page.getByLabel('Custo unitário')).toHaveValue('25,50');
     await principal(page).click();
 
