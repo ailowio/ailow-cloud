@@ -207,5 +207,6 @@ Ao terminar: 1 commit + relatório (arquivos, testes, evidência, não verificad
 
 ### Estado de retomada — 2026-12-02 (sobrescrever a cada sessão)
 - **v1.11.0 (em produção):** #64–#72. **v1.12.0:** Produtos no padrão da venda (#73), Compras pós-pedido S32–S35 (#74), contraste da venda (#75), Clientes S06 (#76), estabilidade de E2E (#77, #78, SE4), Compras novo pedido S28–S31 (#79), rótulo da barra do pedido (SV1).
-- **Todos os itens do áudio feitos, exceto Clientes G2/G3** (CPF, aniversário, endereço por CEP).
-- **Clientes (S07–S09) parado:** o trabalho da S07 (CPF, aniversário, endereço; ADR 021 proposto; migração `20261202120000`) está pronto e verificado na worktree `_wt-geral-b`, mas o **commit do subagente foi negado pelo classificador de permissões** e o orquestrador não contornou. Decisão do Pedro: autorizar o commit (desvios do subagente: `sed` em `rotas.ts`, 3 testes de migração com +1 etapa como a D-G18). Achado: não existe anonimização (só excluir = DELETE). S08 (ViaCEP) e S09 (tela) esperam isso.
+- **v1.12.1:** rótulo da barra do pedido (#82) e teste de Etiquetas (#80).
+- **v1.13.0:** Clientes G2/G3 (#85: S07 commitada com autorização do Pedro em 02/12; migração renomeada para `20261202150000` porque a `…130000` já estava em produção; S08 ViaCEP; S09 tela) e padronização pedida pelo Pedro em 02/12 (#84: barra **Catálogo | Lista | Filtros(ícone)** na venda e em Produtos, filtros na venda, selo "!" em Pessoas).
+- **Todos os 48 itens do áudio entregues.** Pendências do Pedro: texto do aviso de finalidade (LGPD) de Clientes; conferir no celular o teclado (A1/A2/A4), o emoji do WhatsApp e o "!" do selo; decisões menores no relatório final da sessão.
