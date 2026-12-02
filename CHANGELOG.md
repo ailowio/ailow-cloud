@@ -2,6 +2,16 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/). A primeira versão publicada foi a `v1.0.0` (S14).
 
+## [1.12.1] - 2026-12-02
+
+Correções pequenas da nota de voz de 01/12. Sem migração nem OpenAPI novo.
+
+### Corrigido
+- No Novo pedido de compra, a barra do carrinho é anunciada ao leitor de tela como **"Carrinho do pedido"** (antes dizia "Carrinho da venda").
+
+### Testes
+- `busca-paginacao`: em Etiquetas o teste digitava ainda na tela anterior; agora espera a própria tela antes de buscar (o app não mudou).
+
 ## [1.12.0] - 2026-12-02
 
 Segunda leva da nota de voz de 01/12 (plano `docs/planos/aprimoramentos-geral-2026-12-01/`): Compras com a experiência da venda e o mesmo buscador de peças no app inteiro. Sem migração. OpenAPI MINOR (compatível): campos opcionais `itens_linhas`/`itens_pecas` em `GET /compras`, `a_receber` e `pedidos_lista` em `GET /compras/relatorio`.
