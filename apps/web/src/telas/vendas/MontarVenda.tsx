@@ -212,6 +212,7 @@ export function MontarVenda(props: {
       <SegmentedControl
         fullWidth
         size="md"
+        className="ailow-visao"
         aria-label="Visão das peças"
         value={visao}
         onChange={(v) => setVisao(v as 'lista' | 'catalogo')}
