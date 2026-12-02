@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Button, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
-import { IconPlus, IconSearch } from '@tabler/icons-react';
+import { Button, Group, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { IconBrandWhatsapp, IconPlus, IconSearch } from '@tabler/icons-react';
 import { Navigate, useNavigate } from 'react-router';
 import { useSairDoAssistente } from '../../componentes/navegacao';
 import type { Fornecedor } from '@ailow/shared';
@@ -23,6 +23,7 @@ import {
   fornecedorParaApi,
   validarPassoFornecedor,
 } from './fornecedor-passos';
+import { formatarCnpj } from './formato-cnpj';
 import { mensagemCompras } from './rotulos';
 
 const SEM_FORNECEDORES: Fornecedor[] = [];
@@ -133,12 +134,24 @@ function Resultados(props: { api: Api; busca: string; aoEditar: (f: Fornecedor) 
   return (
     <Stack gap="sm">
       {pag.itens.map((f) => (
-        <UnstyledButton key={f.id} className="ailow-bloco" mih={64} p="md" w="100%" onClick={() => props.aoEditar(f)}>
-          <Text fw={650}>{f.nome}</Text>
-          <Text size="sm" c="dimmed">
-            {mascararCelular(f.whatsapp)}
-            {f.cnpj ? ` · ${f.cnpj}` : ''}
-          </Text>
+        // S33 · D9: mesmo estilo do card de pedido; o nome nunca é truncado (D23).
+        <UnstyledButton key={f.id} className="ailow-bloco" data-fornecedor mih={72} p="md" w="100%" onClick={() => props.aoEditar(f)}>
+          <Stack gap={6}>
+            <Text fw={700} fz="xl" data-fornecedor-nome style={{ overflowWrap: 'anywhere' }}>
+              {f.nome}
+            </Text>
+            <Group gap="xs" align="center" wrap="nowrap">
+              <IconBrandWhatsapp size={18} aria-hidden style={{ flexShrink: 0 }} />
+              <Text fw={600} data-fornecedor-whatsapp style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {mascararCelular(f.whatsapp)}
+              </Text>
+            </Group>
+            {f.cnpj && (
+              <Text size="sm" c="dimmed" data-fornecedor-cnpj style={{ overflowWrap: 'anywhere' }}>
+                CNPJ {formatarCnpj(f.cnpj)}
+              </Text>
+            )}
+          </Stack>
         </UnstyledButton>
       ))}
       {avisoDeCorte(cortada, props.busca, servidor.truncado) && (
