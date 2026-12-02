@@ -45,6 +45,7 @@ test('VN-A4: sem estoque na Lista (toque no card e +) vira toast de 5 s dentro d
   const peca = await criarPeca(api, sufixo, 1);
   await page.goto('/');
   await page.getByRole('button', { name: 'Vendas' }).click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/C1: a Nova venda abre em Catálogo
   await page.getByLabel('Buscar').fill(peca.codigo);
   const cartao = page.locator('[data-toque="peca"]', { hasText: peca.codigo });
   await cartao.click();
@@ -54,10 +55,11 @@ test('VN-A4: sem estoque na Lista (toque no card e +) vira toast de 5 s dentro d
   // 2ª peça pelo toque no card.
   const t0 = Date.now();
   await cartao.click();
-  const apareceu = Date.now() - t0;
   const duracaoCard = await conferirToast(page, 'toast-card');
-  const total1 = apareceu + duracaoCard;
-  console.log(`toast (card) sumiu em ~${total1} ms`);
+  // Do toque até o sumiço, num relógio só: somar "tempo do clique" + "tempo de conferirToast" deixava de fora o
+  // intervalo entre os dois (espera da posição estabilizar + captura), 40-60 ms no Windows local.
+  const total1 = Date.now() - t0;
+  console.log(`toast (card) sumiu em ~${total1} ms (duracao medida ${duracaoCard} ms)`);
   expect(total1).toBeGreaterThanOrEqual(4500);
   expect(total1).toBeLessThanOrEqual(6000);
 

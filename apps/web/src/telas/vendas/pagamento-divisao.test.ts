@@ -65,12 +65,34 @@ describe('pagamento da venda (D-V8)', () => {
     expect(iniciarDivisao(null, () => 'x')[0]!.forma).toBe('dinheiro');
   });
 
-  it('adicionar linha: fixa o sugerido da última e usa uma forma ainda não usada', () => {
+  // D-G19/C6: acrescentar redivide o total entre TODAS as linhas (resto de centavos na última).
+  it('adicionar linha: redivide o total igualmente e usa uma forma ainda não usada', () => {
     const duas = [L('a', 'pix', '40,00'), L('b', 'dinheiro', '')];
-    const tres = adicionarLinha(9900, duas, () => 'c');
+    const tres = adicionarLinha(10000, duas, () => 'c');
     expect(tres).toHaveLength(3);
-    expect(tres[1]).toMatchObject({ id: 'b', texto: '59,00' });
-    expect(tres[2]).toMatchObject({ id: 'c', forma: 'debito', texto: '' });
+    expect(tres.map((l) => l.texto)).toEqual(['33,33', '33,33', '33,34']);
+    expect(tres[1]).toMatchObject({ id: 'b' });
+    expect(tres[2]).toMatchObject({ id: 'c', forma: 'debito' });
+    expect(resumoDivisao(10000, tres).fecha).toBe(true);
+  });
+
+  it('adicionar a 2ª e a 3ª linha redistribui a cada vez, mesmo com valor editado à mão', () => {
+    const uma = iniciarDivisao('pix', () => 'x', 10000);
+    expect(uma.map((l) => l.texto)).toEqual(['50,00', '50,00']);
+    const editada = [{ ...uma[0]!, texto: '70,00' }, uma[1]!];
+    expect(adicionarLinha(10000, editada, () => 'z').map((l) => l.texto)).toEqual(['33,33', '33,33', '33,34']);
+  });
+
+  it('R$ 96 em 2 formas dá 48,00 e 48,00', () => {
+    expect(iniciarDivisao('pix', () => 'x', 9600).map((l) => l.texto)).toEqual(['48,00', '48,00']);
+  });
+
+  it('remover linha redivide o total entre as que sobram', () => {
+    let n = 0;
+    const id = () => `id${n++}`;
+    const tres = adicionarLinha(10000, iniciarDivisao('pix', id, 10000), id);
+    const x = removerLinha(tres, tres[0]!.id, 10000);
+    expect(x.linhas!.map((l) => l.texto)).toEqual(['50,00', '50,00']);
   });
 
   it('remover linha: com 1 sobrando, volta ao caminho de 1 forma', () => {

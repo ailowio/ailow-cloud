@@ -1,6 +1,5 @@
-import { type ReactNode, useState } from 'react';
-import { Box, Button, Group, SegmentedControl, Stack, Text } from '@mantine/core';
-import { useLocalStorage } from '@mantine/hooks';
+import { useState } from 'react';
+import { Box, Button, Center, Group, SegmentedControl, Stack, Text } from '@mantine/core';
 import { IconFilter, IconLayoutGrid, IconList, IconX } from '@tabler/icons-react';
 import type { Api } from '../../api/endpoints';
 import { Modal } from '../../componentes/navegacao';
@@ -12,17 +11,11 @@ import { type FiltrosProdutos, categoriasDoFiltro, coresDoFiltro, quantosFiltros
 
 export type VisaoProdutos = 'lista' | 'catalogo';
 
-/** Lista ou Catálogo: preferência do aparelho (P02). */
-export function useVisaoProdutos(): [VisaoProdutos, (v: VisaoProdutos) => void] {
-  const [visao, setVisao] = useLocalStorage<VisaoProdutos>({
-    key: 'ailow-produtos-visao',
-    defaultValue: 'lista',
-    getInitialValueInEffect: false,
-  });
-  return [visao === 'catalogo' ? 'catalogo' : 'lista', setVisao];
-}
-
-/** Alternância Lista | Catálogo, botão Filtros e os chips dos filtros ativos (cada chip tira o seu filtro). */
+/**
+ * Alternância Lista | Catálogo, botão Filtros e os chips dos filtros ativos (cada chip tira o seu filtro).
+ * S25 (A7/B8): a alternância é a mesma da Nova venda (mesmo controle, cores, ícones e tamanho); a visão só vive em
+ * memória e abre em Catálogo, como lá (a preferência gravada por aparelho deixava cada um numa visão).
+ */
 export function BarraProdutos(props: {
   api: Api;
   visao: VisaoProdutos;
@@ -39,16 +32,34 @@ export function BarraProdutos(props: {
       <Group gap="xs" wrap="nowrap">
         <SegmentedControl
           data-visao-produtos={props.visao}
-          aria-label="Ver produtos como"
+          aria-label="Visão das peças"
           size="md"
-          className="ailow-visao"
           fullWidth
-          style={{ flex: 1 }}
           value={props.visao}
           onChange={(v) => props.aoMudarVisao(v === 'catalogo' ? 'catalogo' : 'lista')}
+          // Mantém o trilho da PR03: com ele o texto da opção marcada tem AA nos 2 temas (no tema escuro a Nova venda ainda não tem).
+          className="ailow-visao"
+          style={{ flex: 1 }}
+          styles={{ label: { minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'center' } }}
           data={[
-            { value: 'lista', label: <RotuloVisao icone={<IconList size={18} aria-hidden />} texto="Lista" /> },
-            { value: 'catalogo', label: <RotuloVisao icone={<IconLayoutGrid size={18} aria-hidden />} texto="Catálogo" /> },
+            {
+              value: 'lista',
+              label: (
+                <Center style={{ gap: 8 }}>
+                  <IconList size={18} stroke={1.75} aria-hidden />
+                  <span>Lista</span>
+                </Center>
+              ),
+            },
+            {
+              value: 'catalogo',
+              label: (
+                <Center style={{ gap: 8 }}>
+                  <IconLayoutGrid size={18} stroke={1.75} aria-hidden />
+                  <span>Catálogo</span>
+                </Center>
+              ),
+            },
           ]}
         />
         <Button
@@ -85,15 +96,6 @@ export function BarraProdutos(props: {
         />
       )}
     </Stack>
-  );
-}
-
-function RotuloVisao(props: { icone: ReactNode; texto: string }) {
-  return (
-    <Group gap={6} justify="center" wrap="nowrap">
-      {props.icone}
-      <span>{props.texto}</span>
-    </Group>
   );
 }
 

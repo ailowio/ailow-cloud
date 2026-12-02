@@ -1,30 +1,34 @@
 import { useMemo, useState } from 'react';
-import { Button, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { Button, Stack, TextInput } from '@mantine/core';
 import { IconPlus, IconSearch } from '@tabler/icons-react';
 import { useNavigate } from 'react-router';
 import { useSairDoAssistente, useVoltar } from '../../componentes/navegacao';
-import type { StatusPedido } from '@ailow/shared';
-import { linkPedidoWhatsApp, textoDoPedido } from '@ailow/shared/puro';
 import type { Api } from '../../api/endpoints';
-import { EstadoVazio, Valor } from '../../componentes';
+import { EstadoVazio } from '../../componentes';
 import { Paginacao, usePaginacao } from '../../componentes/Paginacao';
 import { filtrarPorBusca } from '../../lib/busca';
 import { ITENS_POR_PAGINA, camposDoPedido } from '../../lib/campos-busca-listas';
 import { useTextoComEspera } from '../../lib/useBuscaNoServidor';
-import { useAcao } from '../config/comum';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
+import { CartaoPedido, type PedidoDaLista } from './CartaoPedido';
+import { FichaPedido } from './FichaPedido';
 import { NovoPedido } from './NovoPedido';
-import { ReceberPedido } from './ReceberPedido';
-import { ROTULO_STATUS, mensagemCompras } from './rotulos';
+import { ROTULO_STATUS } from './rotulos';
 
-type PedidoDaLista = Awaited<ReturnType<Api['pedidosCompra']>>['pedidos'][number];
 const SEM_PEDIDOS: PedidoDaLista[] = [];
 
 /**
  * RF-COM-02…04: lista, novo rascunho, enviar pelo WhatsApp e receber com parcelas.
  * Rotas: /compras/pedidos (lista), /compras/pedidos/novo, /compras/pedidos/<id> (ficha); `sub` é o trecho depois de pedidos.
  */
-export function Pedidos(props: { api: Api; sub?: string }) {
+export function Pedidos(props: {
+  api: Api;
+  sub?: string;
+  /** S28 · D1: do Novo pedido sem fornecedor ao cadastro de fornecedor e de volta. */
+  aoCadastrarFornecedor: () => void;
+  fornecedorNovoId: string | null;
+  aoUsarFornecedorNovo: () => void;
+}) {
   const navigate = useNavigate();
   const sair = useSairDoAssistente('/compras/pedidos');
   const voltarUm = useVoltar('/compras/pedidos');
@@ -35,6 +39,9 @@ export function Pedidos(props: { api: Api; sub?: string }) {
       <NovoPedido
         api={props.api}
         aoCancelar={() => sair()}
+        aoCadastrarFornecedor={props.aoCadastrarFornecedor}
+        fornecedorNovoId={props.fornecedorNovoId}
+        aoUsarFornecedorNovo={props.aoUsarFornecedorNovo}
         aoCriar={(id) => {
           setRodada((r) => r + 1);
           sair(`/compras/pedidos/${id}`);
@@ -100,99 +107,9 @@ function Lista(props: { api: Api; aoNovo: () => void; aoAbrir: (id: string) => v
         <EstadoVazio titulo="Nenhum pedido encontrado" texto="Tente o número, parte do nome do fornecedor, o status ou o valor." />
       )}
       {pag.itens.map((p) => (
-        <UnstyledButton key={p.id} className="ailow-bloco" data-pedido mih={72} p="md" w="100%" onClick={() => props.aoAbrir(p.id)}>
-          <Text fw={650}>
-            Pedido {p.numero} · {ROTULO_STATUS[p.status]}
-          </Text>
-          <Text size="sm" c="dimmed">
-            {p.fornecedor_nome} · <Valor centavos={p.total_centavos} />
-          </Text>
-        </UnstyledButton>
+        <CartaoPedido key={p.id} p={p} aoAbrir={props.aoAbrir} />
       ))}
       <Paginacao pagina={pag.pagina} totalPaginas={pag.totalPaginas} aoMudar={pag.irPara} />
-    </Stack>
-  );
-}
-
-function FichaPedido(props: { api: Api; id: string; aoVoltar: () => void; aoMudar: () => void }) {
-  const { carga, tentarDeNovo } = useCarregar(() => props.api.pedidoCompra(props.id));
-  const { pendente, rodar } = useAcao(mensagemCompras);
-  const [receber, setReceber] = useState(false);
-
-  if (carga.fase === 'carregando') return <Carregando linhas={3} />;
-  if (carga.fase === 'erro') return <ErroCarregar mensagem={carga.mensagem} aoTentar={tentarDeNovo} />;
-  const ped = carga.dados;
-
-  async function enviar() {
-    let url: string | null = null;
-    const ok = await rodar(async () => {
-      const r = await props.api.enviarPedidoCompra(props.id);
-      url = r.whatsapp_url;
-    }, 'Pedido marcado como enviado');
-    if (ok && url) {
-      window.open(url, '_blank', 'noopener,noreferrer');
-      props.aoMudar();
-    }
-  }
-
-  function reabrirWhatsApp() {
-    const texto = textoDoPedido({
-      numero: ped.numero,
-      itens: ped.itens.map((i) => ({ codigo: i.codigo, cor: i.cor, quantidade: i.quantidade })),
-    });
-    window.open(linkPedidoWhatsApp(ped.fornecedor.whatsapp, texto), '_blank', 'noopener,noreferrer');
-  }
-
-  return (
-    <Stack gap="md">
-      <Button h={48} variant="default" onClick={props.aoVoltar}>
-        Voltar aos pedidos
-      </Button>
-      <Text fw={700} fz="lg">
-        Pedido {ped.numero} · {ROTULO_STATUS[ped.status as StatusPedido]}
-      </Text>
-      <Text>
-        {ped.fornecedor.nome} · <Valor centavos={ped.total_centavos} destaque />
-      </Text>
-      {ped.itens.map((i) => (
-        <Text key={i.sku_id} size="sm">
-          {i.quantidade}× {i.codigo} · {i.cor} · <Valor centavos={i.custo_unitario_centavos * i.quantidade} />
-        </Text>
-      ))}
-      {ped.status === 'rascunho' && (
-        <Button h={48} loading={pendente} disabled={pendente} onClick={() => void enviar()}>
-          Enviar pelo WhatsApp
-        </Button>
-      )}
-      {ped.status === 'enviado' && !receber && (
-        <>
-          <Button h={48} variant="default" onClick={reabrirWhatsApp}>
-            Abrir WhatsApp de novo
-          </Button>
-          <Button h={48} onClick={() => setReceber(true)}>
-            Receber pedido
-          </Button>
-        </>
-      )}
-      {ped.status === 'enviado' && receber && (
-        <ReceberPedido
-          totalCentavos={ped.total_centavos}
-          pendente={pendente}
-          aoCancelar={() => setReceber(false)}
-          aoConfirmar={async (parcelas) => {
-            const n = parcelas.length;
-            const ok = await rodar(
-              () => props.api.receberPedidoCompra(props.id, { parcelas }),
-              `Pedido recebido · ${n} ${n === 1 ? 'conta' : 'contas'} a pagar no Financeiro`,
-            );
-            if (ok) {
-              setReceber(false);
-              props.aoMudar();
-            }
-            return ok;
-          }}
-        />
-      )}
     </Stack>
   );
 }

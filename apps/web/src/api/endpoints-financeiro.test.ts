@@ -41,6 +41,16 @@ describe('endpoints do Financeiro', () => {
     expect(chamadas).toEqual([{ url: '/financeiro/contas-a-receber', metodo: 'GET', corpo: undefined }]);
   });
 
+  it('contas a receber recebidas (S22 · E4): GET com situacao e, se houver, o mês', async () => {
+    const { api, chamadas } = apiComEspiao({ corpo: { hoje: '2026-11-11', contas: [] } });
+    await api.contasAReceber({ situacao: 'recebidas' });
+    await api.contasAReceber({ situacao: 'recebidas', data: '2026-10-01' });
+    expect(chamadas.map((c) => c.url)).toEqual([
+      '/financeiro/contas-a-receber?situacao=recebidas',
+      '/financeiro/contas-a-receber?situacao=recebidas&data=2026-10-01',
+    ]);
+  });
+
   it('contas a pagar: GET', async () => {
     const { api, chamadas } = apiComEspiao({ corpo: { hoje: '2026-11-11', contas: [] } });
     expect(await api.contasAPagar()).toEqual({ hoje: '2026-11-11', contas: [] });

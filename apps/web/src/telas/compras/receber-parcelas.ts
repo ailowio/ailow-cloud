@@ -1,5 +1,5 @@
-import { parcelasFecham } from '@ailow/shared/puro';
-import { reaisParaCentavos } from '../../lib/dinheiro';
+import { dividirEmParcelas, parcelasFecham } from '@ailow/shared/puro';
+import { centavosParaTexto, reaisParaCentavos } from '../../lib/dinheiro';
 
 export type LinhaParcela = { valorTexto: string; vencimento: string };
 
@@ -14,6 +14,17 @@ export function somarMesesIso(data: string, meses: number): string {
   const [y, m, d] = data.split('-').map(Number) as [number, number, number];
   const dt = new Date(Date.UTC(y, m - 1 + meses, d));
   return dt.toISOString().slice(0, 10);
+}
+
+/**
+ * S35 · D12 (D-G19): ao ACRESCENTAR ou REMOVER uma parcela, o total é redividido igualmente entre TODAS
+ * (`dividirEmParcelas`: resto de centavos na última). As datas não mudam; um valor editado à mão vale só até
+ * a próxima inclusão/remoção. Total inválido ou lista vazia: as linhas ficam como estão.
+ */
+export function redividirParcelas<T extends LinhaParcela>(totalCentavos: number, linhas: T[]): T[] {
+  if (!Number.isSafeInteger(totalCentavos) || totalCentavos < 0 || linhas.length === 0) return linhas;
+  const partes = dividirEmParcelas(totalCentavos, linhas.length);
+  return linhas.map((l, i) => ({ ...l, valorTexto: centavosParaTexto(partes[i]!) }));
 }
 
 /** Converte o formulário de receber em corpo da API; RN-11 via parcelasFecham. */

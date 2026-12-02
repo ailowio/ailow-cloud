@@ -78,6 +78,19 @@ body,
   overscroll-behavior: none;
 }
 
+/* S03 (A3, B2): o placeholder nunca passa do tamanho do texto digitado do próprio campo (1em = a fonte do campo) e
+   nunca de 18 px (= campos lg): campos de dinheiro digitam em 28 px em negrito e o placeholder herdava isso, estourando
+   a largura ("usa o geral (12.345,67)" = 194 px em 20 px, só 180 px úteis). Peso normal para parecer dica, não valor; se ainda
+   assim não couber (valor de 8 dígitos), reticências em vez de corte seco. Um ponto só, vale para o app inteiro. */
+input::placeholder,
+textarea::placeholder {
+  font-size: min(1em, 18px);
+  font-weight: 400;
+}
+input {
+  text-overflow: ellipsis;
+}
+
 h1, h2, h3, h4 {
   text-wrap: balance;
   letter-spacing: -0.01em;

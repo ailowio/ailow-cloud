@@ -37,6 +37,7 @@ async function irAoFechamento(page: Page, tema: (typeof TEMAS)[number], preco: n
   await page.addInitScript((t) => localStorage.setItem('mantine-color-scheme-value', t), tema);
   await abrirInicio(page);
   await page.getByRole('button', { name: 'Vendas' }).click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/C1: a Nova venda abre em Catálogo
   await page.getByLabel('Buscar').fill(codigo);
   await page.locator('[data-toque="peca"]', { hasText: codigo }).click();
   await page.getByRole('button', { name: 'Finalizar', exact: true }).click();
@@ -90,10 +91,11 @@ test('Divisão Pix + Dinheiro: soma diferente do total bloqueia Finalizar; fecha
   await expect(page.locator('[data-linha-pagamento]')).toHaveCount(2);
   await expect(page.getByRole('combobox', { name: 'Forma 1' })).toHaveValue('pix');
   const txt = (c: number) => `${Math.floor(c / 100)},${String(c % 100).padStart(2, '0')}`;
-  await v1.fill(txt(pix));
-  // A última linha em branco sugere o que falta.
-  await expect(v2).toHaveAttribute('placeholder', txt(dinheiro));
+  // D-G19/C6: acrescentar a 2ª forma divide o total igualmente (resto de centavos na última).
+  await expect(v1).toHaveValue(txt(Math.floor(preco / 2)));
+  await expect(v2).toHaveValue(txt(preco - Math.floor(preco / 2)));
   await expect(finalizar).toBeEnabled();
+  await v1.fill(txt(pix));
   // Soma diferente do total: bloqueia e explica.
   await v2.fill('1,00');
   await expect(finalizar).toBeDisabled();

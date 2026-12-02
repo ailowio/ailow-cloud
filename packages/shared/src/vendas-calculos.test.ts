@@ -132,27 +132,57 @@ describe('comprovante formatado para o WhatsApp (VP-C1, D-V11, D-V5)', () => {
     pagamentos: [{ forma: 'pix' as const, valorCentavos: 8990 }],
   };
 
-  it('1 item: cabeçalho padrão, venda e data, tamanho e cor, total em negrito, forma e agradecimento', () => {
+  // D-G12/C3-C4: formato novo (blocos por item separados por linha em branco, nome em negrito, sem traços).
+  it('1 item: cabeçalho padrão, venda e data, item em bloco, totais, forma e agradecimento', () => {
     expect(textoDoComprovante(um)).toBe(
       [
-        '🧾 *Comprovante de compra*',
-        'Venda 12 · 01/12/2026',
-        '--------------------',
-        '1× Tomara que caia',
-        'Tamanho: M · Cor: Vermelho',
-        'R$ 89,90',
-        '--------------------',
-        '*Total: R$ 89,90*',
-        'Pix: R$ 89,90',
-        '--------------------',
+        '📋 *Comprovante de compra*\nVenda 12 · 01/12/2026',
+        '*Tomara que caia*\nVermelho · M · 1 × R$ 89,90\nSubtotal do item: R$ 89,90',
+        'Subtotal: R$ 89,90\n*Total: R$ 89,90*',
+        '*Pagamento*\nPix: R$ 89,90',
         'Agradecemos a preferência! 🙏',
-      ].join('\n'),
+      ].join('\n\n'),
     );
+  });
+
+  it('3 itens (um com nome longo): cada item em bloco próprio, separado por linha em branco, nome em negrito', () => {
+    const texto = textoDoComprovante({
+      ...um,
+      itens: [
+        { nome: 'Calcinha Renda Plus', quantidade: 3, tamanho: 'GG', cor: 'Preto', totalCentavos: 8970 },
+        { nome: 'Sutiã', quantidade: 1, tamanho: '42', cor: 'Nude', totalCentavos: 5990 },
+        { nome: 'Meia', quantidade: 2, totalCentavos: 2000 },
+      ],
+      totalCentavos: 16960,
+      pagamentos: [{ forma: 'pix', valorCentavos: 16960 }],
+    });
+    const blocos = texto.split('\n\n');
+    expect(blocos).toContain('*Calcinha Renda Plus*\nPreto · GG · 3 × R$ 29,90\nSubtotal do item: R$ 89,70');
+    expect(blocos).toContain('*Sutiã*\nNude · 42 · 1 × R$ 59,90\nSubtotal do item: R$ 59,90');
+    expect(blocos).toContain('*Meia*\n2 × R$ 10,00\nSubtotal do item: R$ 20,00');
+    // o preço da Calcinha não encosta no próximo item: há uma linha em branco entre os dois.
+    expect(texto).toContain('Subtotal do item: R$ 89,70\n\n*Sutiã*');
+    expect(texto).toContain('*Total: R$ 169,60*');
+    expect(texto).not.toMatch(/-{5,}/);
+  });
+
+  it('o emoji do título é um emoji Unicode de 1 code point (sem variação), e o link o devolve igual', () => {
+    const texto = textoDoComprovante(um);
+    const emoji = [...texto][0] ?? '';
+    expect(emoji).toMatch(/^\p{Extended_Pictographic}$/u);
+    expect(emoji.codePointAt(0)).toBeLessThan(0x1f9fe); // repertório anterior ao Unicode 11 (🧾 chegava como "?")
+    const link = linkComprovanteWhatsApp('11987651234', texto);
+    const codificado = link.split('text=')[1] ?? '';
+    expect(codificado).toMatch(/^%F0%9F%93%8B/); // UTF-8 do emoji, nunca "?" literal
+    expect(codificado).not.toContain('?');
+    expect(decodeURIComponent(codificado)).toBe(texto);
+    const bytes = (s: string) => [...new TextEncoder().encode(s)];
+    expect(bytes(decodeURIComponent(codificado))).toEqual(bytes(texto));
   });
 
   it('com o nome da loja, ele vira o título em negrito', () => {
     const texto = textoDoComprovante({ ...um, loja: 'Boutique Flor' });
-    expect(texto.split('\n')[0]).toBe('🧾 *Boutique Flor*');
+    expect(texto.split('\n')[0]).toBe('📋 *Boutique Flor*'); // D-G12/C3-C4: emoji do título
     expect(texto).not.toContain('Comprovante de compra');
   });
 
@@ -166,8 +196,9 @@ describe('comprovante formatado para o WhatsApp (VP-C1, D-V11, D-V5)', () => {
       totalCentavos: 24990,
       pagamentos: [{ forma: 'dinheiro', valorCentavos: 24990 }],
     });
-    expect(texto).toContain('2× Vestido\nTamanho: P · Cor: Azul\nR$ 200,00');
-    expect(texto).toContain('1× Cinto\nTamanho: Único · Cor: Preto\nR$ 49,90');
+    // D-G12/C3-C4: formato do item.
+    expect(texto).toContain('*Vestido*\nAzul · P · 2 × R$ 100,00\nSubtotal do item: R$ 200,00');
+    expect(texto).toContain('*Cinto*\nPreto · Único · 1 × R$ 49,90\nSubtotal do item: R$ 49,90');
     expect(texto.indexOf('Vestido')).toBeLessThan(texto.indexOf('Cinto'));
     expect(texto).toContain('*Total: R$ 249,90*');
   });
@@ -198,7 +229,7 @@ describe('comprovante formatado para o WhatsApp (VP-C1, D-V11, D-V5)', () => {
       itens: [{ nome: 'Saia plissada ação ✨', quantidade: 1, tamanho: 'G', cor: 'Verde-água', totalCentavos: 8990 }],
     });
     expect(texto).toContain('Ateliê da Zé 💐');
-    expect(texto).toContain('1× Saia plissada ação ✨');
+    expect(texto).toContain('*Saia plissada ação ✨*'); // D-G12/C3-C4: nome em negrito
     const link = linkComprovanteWhatsApp('11987651234', texto);
     expect(link).not.toContain('\n');
     expect(decodeURIComponent(link.split('text=')[1] ?? '')).toBe(texto);

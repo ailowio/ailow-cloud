@@ -42,6 +42,7 @@ async function abrirDetalhe(page: Page, tema: (typeof TEMAS)[number]) {
   await expect(page.getByText('O que vamos fazer?')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-mantine-color-scheme', tema);
   await page.getByRole('button', { name: 'Produtos' }).first().click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
   await page.getByLabel('Buscar produto').fill(nome);
   await page.locator('.ailow-cartao', { hasText: nome }).first().click();
   const dialogo = page.getByRole('dialog');
@@ -119,6 +120,7 @@ test('Pop-up: o botão Voltar fecha o pop-up sem sair da tela e o X também fech
   const nome = await criarProdutoLongo(api);
   await page.goto('/');
   await page.getByRole('button', { name: 'Produtos' }).first().click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
   await page.getByLabel('Buscar produto').fill(nome);
   const cartao = page.locator('.ailow-cartao', { hasText: nome }).first();
   await expect(cartao).toBeVisible();
@@ -141,6 +143,7 @@ test('Pop-up respeita prefers-reduced-motion (sem transição) e usa ~180 ms no 
   const nome = await criarProdutoLongo(api);
   await page.goto('/');
   await page.getByRole('button', { name: 'Produtos' }).first().click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
   await page.getByLabel('Buscar produto').fill(nome);
   const cartao = page.locator('.ailow-cartao', { hasText: nome }).first();
   await expect(cartao).toBeVisible();
@@ -183,6 +186,7 @@ test('Vendas: grade de ações com ícones; cada toque leva à tela certa', asyn
   await expect(page.getByLabel('Buscar')).toBeHidden();
   await page.goto('/');
   await page.getByRole('button', { name: 'Vendas' }).click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/C1: a Nova venda abre em Catálogo
   await expect(page.getByLabel('Buscar')).toBeVisible();
 
   await page.getByLabel('Buscar').fill(peca.codigo);

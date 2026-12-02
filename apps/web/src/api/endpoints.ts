@@ -7,6 +7,7 @@ import type {
   Categoria,
   Cliente as ClienteFicha,
   ContaAPagar,
+  OrigemConta,
   DespesaEntrada,
   CategoriaEixosDefinir,
   EixoGrade,
@@ -18,6 +19,7 @@ import type {
   ValorEixoNovo,
   ReceitaEntrada,
   Empresa,
+  HorarioComercial,
   Espelho,
   EtiquetasPedido,
   FormaPagamento,
@@ -104,6 +106,9 @@ export function criarApi(c: Cliente) {
     salvarEmpresa: (e: Omit<Empresa, 'tem_logo'>) => p<Empresa>('PUT', '/empresa', e),
     enviarLogo: (arquivo: File) => c.enviarArquivo<Empresa>('/empresa/logo', arquivo),
     removerLogo: () => p<Empresa>('DELETE', '/empresa/logo'),
+    // S26 / ADR 022: horário comercial por dia da semana (lê: Dono e Vendedor; grava: só Dono).
+    horarioComercial: () => p<HorarioComercial>('GET', '/empresa/horario-comercial'),
+    salvarHorarioComercial: (h: HorarioComercial) => p<HorarioComercial>('PUT', '/empresa/horario-comercial', h),
     // --- categorias (RF-CFG-04)
     categorias: (tipo?: TipoCategoria) =>
       p<{ categorias: Categoria[] }>('GET', tipo ? `/categorias?tipo=${tipo}` : '/categorias'),
@@ -114,7 +119,14 @@ export function criarApi(c: Cliente) {
     contasAPagar: () => p<{ hoje: string; contas: ContaAPagar[] }>('GET', '/financeiro/contas-a-pagar'),
     // ADR 015: receita manual (entrada) e as contas a receber; a baixa usa `pagar`.
     novaReceita: (d: ReceitaEntrada) => p<{ id: string }>('POST', '/financeiro/receitas', d),
-    contasAReceber: () => p<{ hoje: string; contas: ContaAPagar[] }>('GET', '/financeiro/contas-a-receber'),
+    // S22 · E4: sem argumento = em aberto (como sempre); `recebidas` = entradas já recebidas do mês de `data` (vendas incluídas).
+    contasAReceber: (o?: { situacao: 'recebidas'; data?: string }) =>
+      p<{ hoje: string; contas: ContaAPagar[]; de?: string; ate?: string }>(
+        'GET',
+        o ? `/financeiro/contas-a-receber?situacao=${o.situacao}${o.data ? `&data=${o.data}` : ''}` : '/financeiro/contas-a-receber',
+      ),
+    // S21 · E2/E3: pedido de compra, venda ou a própria conta que originou a parcela (leitura).
+    origemDaConta: (id: string) => p<OrigemConta>('GET', `/financeiro/lancamentos/${id}/origem`),
     pagar: (id: string, forma: FormaPagamento) =>
       p('POST', `/financeiro/lancamentos/${id}/pagar`, { forma_pagamento: forma }),
     estornar: (id: string, motivo: string) => p<{ id: string }>('POST', `/financeiro/lancamentos/${id}/estornar`, { motivo }),

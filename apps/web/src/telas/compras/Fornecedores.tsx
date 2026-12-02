@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Button, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
-import { IconPlus, IconSearch } from '@tabler/icons-react';
+import { Button, Group, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { IconBrandWhatsapp, IconPlus, IconSearch } from '@tabler/icons-react';
 import { Navigate, useNavigate } from 'react-router';
 import { useSairDoAssistente } from '../../componentes/navegacao';
 import type { Fornecedor } from '@ailow/shared';
@@ -23,6 +23,7 @@ import {
   fornecedorParaApi,
   validarPassoFornecedor,
 } from './fornecedor-passos';
+import { formatarCnpj } from './formato-cnpj';
 import { mensagemCompras } from './rotulos';
 
 const SEM_FORNECEDORES: Fornecedor[] = [];
@@ -38,7 +39,12 @@ const TITULOS: Record<PassoFornecedor, string> = {
  * Rotas: /compras/fornecedores, /compras/fornecedores/novo e /compras/fornecedores/editar (`sub` é o trecho depois de fornecedores).
  * A edição leva o fornecedor escolhido na memória; recarregar a página (sem ele) volta à lista.
  */
-export function Fornecedores(props: { api: Api; sub?: string }) {
+export function Fornecedores(props: {
+  api: Api;
+  sub?: string;
+  /** S28 · D1: o cadastro foi aberto pelo Novo pedido; ao salvar, avisa o id para o pedido já vir com ele escolhido. */
+  aoCadastradoNoPedido?: (id: string) => void;
+}) {
   const navigate = useNavigate();
   const sair = useSairDoAssistente('/compras/fornecedores');
   const [editando, setEditando] = useState<Fornecedor | null>(null);
@@ -51,8 +57,9 @@ export function Fornecedores(props: { api: Api; sub?: string }) {
         api={props.api}
         inicial={props.sub === 'editar' ? editando : null}
         aoCancelar={() => sair()}
-        aoSalvar={() => {
+        aoSalvar={(id) => {
           setRodada((r) => r + 1);
+          if (props.sub === 'novo') props.aoCadastradoNoPedido?.(id);
           sair();
         }}
       />
@@ -133,12 +140,24 @@ function Resultados(props: { api: Api; busca: string; aoEditar: (f: Fornecedor) 
   return (
     <Stack gap="sm">
       {pag.itens.map((f) => (
-        <UnstyledButton key={f.id} className="ailow-bloco" mih={64} p="md" w="100%" onClick={() => props.aoEditar(f)}>
-          <Text fw={650}>{f.nome}</Text>
-          <Text size="sm" c="dimmed">
-            {mascararCelular(f.whatsapp)}
-            {f.cnpj ? ` · ${f.cnpj}` : ''}
-          </Text>
+        // S33 · D9: mesmo estilo do card de pedido; o nome nunca é truncado (D23).
+        <UnstyledButton key={f.id} className="ailow-bloco" data-fornecedor mih={72} p="md" w="100%" onClick={() => props.aoEditar(f)}>
+          <Stack gap={6}>
+            <Text fw={700} fz="xl" data-fornecedor-nome style={{ overflowWrap: 'anywhere' }}>
+              {f.nome}
+            </Text>
+            <Group gap="xs" align="center" wrap="nowrap">
+              <IconBrandWhatsapp size={18} aria-hidden style={{ flexShrink: 0 }} />
+              <Text fw={600} data-fornecedor-whatsapp style={{ fontVariantNumeric: 'tabular-nums' }}>
+                {mascararCelular(f.whatsapp)}
+              </Text>
+            </Group>
+            {f.cnpj && (
+              <Text size="sm" c="dimmed" data-fornecedor-cnpj style={{ overflowWrap: 'anywhere' }}>
+                CNPJ {formatarCnpj(f.cnpj)}
+              </Text>
+            )}
+          </Stack>
         </UnstyledButton>
       ))}
       {avisoDeCorte(cortada, props.busca, servidor.truncado) && (
@@ -157,7 +176,7 @@ function FormFornecedor(props: {
   api: Api;
   inicial: Fornecedor | null;
   aoCancelar: () => void;
-  aoSalvar: () => void;
+  aoSalvar: (id: string) => void;
 }) {
   const [r, setR] = useState<RascunhoFornecedor>(() => ({
     nome: props.inicial?.nome ?? '',
@@ -172,11 +191,11 @@ function FormFornecedor(props: {
   async function salvar() {
     const corpo = fornecedorParaApi(r);
     if (!corpo) return;
-    const ok = await rodar(
-      () => (props.inicial ? props.api.editarFornecedor(props.inicial.id, corpo) : props.api.criarFornecedor(corpo)),
-      props.inicial ? 'Fornecedor atualizado' : 'Fornecedor cadastrado',
-    );
-    if (ok) props.aoSalvar();
+    let id = props.inicial?.id ?? '';
+    const ok = await rodar(async () => {
+      id = props.inicial ? (await props.api.editarFornecedor(props.inicial.id, corpo)).id : (await props.api.criarFornecedor(corpo)).id;
+    }, props.inicial ? 'Fornecedor atualizado' : 'Fornecedor cadastrado');
+    if (ok) props.aoSalvar(id);
   }
 
   // O botão principal nunca fica desabilitado: o que falta vira toast (não mexe no layout) e a pessoa fica no passo.

@@ -76,8 +76,11 @@ export function MontarVenda(props: {
 }) {
   const [busca, setBusca] = useState(props.buscaInicial ?? '');
   const [lendo, setLendo] = useState(false);
-  /** D-V3: visão da tela (só em memória): lista com busca ou catálogo embutido. */
-  const [visao, setVisao] = useState<'lista' | 'catalogo'>('lista');
+  /**
+   * D-V3: visão da tela (só em memória, sem preferência gravada): lista com busca ou catálogo embutido.
+   * C1 (S10): abre em Catálogo; só abre direto na Lista quando chega um código a buscar (volta de Novo produto).
+   */
+  const [visao, setVisao] = useState<'lista' | 'catalogo'>(props.buscaInicial !== undefined ? 'lista' : 'catalogo');
   const [porPagina, setPorPagina] = useState(POR_PAGINA_PADRAO);
   const consulta = useTextoComEspera(busca, 250);
   const dono = props.perfil === 'dono';
@@ -209,6 +212,7 @@ export function MontarVenda(props: {
       <SegmentedControl
         fullWidth
         size="md"
+        className="ailow-visao"
         aria-label="Visão das peças"
         value={visao}
         onChange={(v) => setVisao(v as 'lista' | 'catalogo')}

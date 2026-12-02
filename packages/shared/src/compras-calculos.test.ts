@@ -36,23 +36,49 @@ describe('parcelas do recebimento (RN-11)', () => {
 });
 
 describe('texto e link do WhatsApp (RF-COM-03)', () => {
-  it('lista código, cor e quantidade', () => {
-    expect(
-      textoDoPedido({
-        numero: 3,
-        itens: [
-          { codigo: '0001-M-PRE', cor: 'Preto', quantidade: 2 },
-          { codigo: '0001-G-BRA', cor: 'Branco', quantidade: 1 },
-        ],
-      }),
-    ).toBe('Pedido 3\n0001-M-PRE · Preto · 2\n0001-G-BRA · Branco · 1');
+  // D-G12/D6: o formato do texto do pedido mudou (produto, cor, tamanho, valores, total); as asserções antigas foram trocadas.
+  const NOME_LONGO = 'Vestido Midi Plissado de Viscose com Forro e Cinto Removível Coleção Verão';
+  const itens = [
+    { codigo: '0001-M-PRE', nome: 'Camiseta Básica', cor: 'Preto', tamanho: 'M', quantidade: 2, custoUnitarioCentavos: 4500 },
+    { codigo: '0002-G-BRA', nome: NOME_LONGO, cor: 'Off White', tamanho: 'G', quantidade: 1, custoUnitarioCentavos: 12090 },
+    { codigo: '0003-U-AZU', nome: 'Boné', cor: 'Azul', tamanho: 'U', quantidade: 10, custoUnitarioCentavos: 1999 },
+  ];
+
+  it('cada item vira um bloco: produto em negrito, cor · tamanho · código, qtd × unitário e subtotal; total em negrito', () => {
+    const texto = textoDoPedido({ numero: 3, loja: 'Marcant Modas', data: '2026-12-02', itens });
+    expect(texto).toBe(
+      [
+        '\u{1F4CB} *Pedido de compra 3*\nMarcant Modas · 02/12/2026',
+        '*Camiseta Básica*\nPreto · M · 0001-M-PRE\n2 × R$ 45,00\nSubtotal: R$ 90,00',
+        `*${NOME_LONGO}*\nOff White · G · 0002-G-BRA\n1 × R$ 120,90\nSubtotal: R$ 120,90`,
+        '*Boné*\nAzul · U · 0003-U-AZU\n10 × R$ 19,99\nSubtotal: R$ 199,90',
+        '*Total: R$ 410,80*\nPode confirmar o recebimento deste pedido? Obrigado! \u{1F64F}',
+      ].join('\n\n'),
+    );
   });
 
-  it('monta o wa.me com o texto codificado', () => {
-    const texto = 'Pedido 1\n0001-M-PRE · Preto · 2';
-    expect(linkPedidoWhatsApp('11987654321', texto)).toBe(
-      `https://wa.me/5511987654321?text=${encodeURIComponent(texto)}`,
-    );
+  it('sem loja nem data só o título; sem nome de produto cai para o código', () => {
+    const texto = textoDoPedido({
+      numero: 1,
+      itens: [{ codigo: '0001-M-PRE', nome: '', cor: 'Preto', tamanho: 'M', quantidade: 1, custoUnitarioCentavos: 100 }],
+    });
+    expect(texto.startsWith('\u{1F4CB} *Pedido de compra 1*\n\n')).toBe(true);
+    expect(texto).toContain('*0001-M-PRE*\nPreto · M · 0001-M-PRE');
+  });
+
+  it('o emoji do título é 1 code point abaixo de U+1F9FE (aparelhos antigos)', () => {
+    const emoji = [...textoDoPedido({ numero: 1, itens })][0] ?? '';
+    expect(emoji.codePointAt(0)).toBeGreaterThan(0x1f000);
+    expect(emoji.codePointAt(0)).toBeLessThan(0x1f9fe);
+    expect([...emoji]).toHaveLength(1);
+  });
+
+  it('o link wa.me decodifica para o mesmo texto', () => {
+    const texto = textoDoPedido({ numero: 3, loja: 'Marcant Modas', data: '2026-12-02', itens });
+    const link = linkPedidoWhatsApp('11987654321', texto);
+    expect(link.startsWith('https://wa.me/5511987654321?text=')).toBe(true);
+    expect(decodeURIComponent(link.split('?text=')[1] ?? '')).toBe(texto);
+    expect(link).toBe(`https://wa.me/5511987654321?text=${encodeURIComponent(texto)}`);
   });
 });
 

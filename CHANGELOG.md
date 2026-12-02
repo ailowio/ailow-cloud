@@ -2,6 +2,78 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/). A primeira versão publicada foi a `v1.0.0` (S14).
 
+## [1.12.1] - 2026-12-02
+
+Correções pequenas da nota de voz de 01/12. Sem migração nem OpenAPI novo.
+
+### Corrigido
+- No Novo pedido de compra, a barra do carrinho é anunciada ao leitor de tela como **"Carrinho do pedido"** (antes dizia "Carrinho da venda").
+
+### Testes
+- `busca-paginacao`: em Etiquetas o teste digitava ainda na tela anterior; agora espera a própria tela antes de buscar (o app não mudou).
+
+## [1.12.0] - 2026-12-02
+
+Segunda leva da nota de voz de 01/12 (plano `docs/planos/aprimoramentos-geral-2026-12-01/`): Compras com a experiência da venda e o mesmo buscador de peças no app inteiro. Sem migração. OpenAPI MINOR (compatível): campos opcionais `itens_linhas`/`itens_pecas` em `GET /compras`, `a_receber` e `pedidos_lista` em `GET /compras/relatorio`.
+
+### Compras — novo pedido
+- Sem fornecedor, o card **Cadastrar fornecedor** é um botão: cadastra e volta ao pedido com ele escolhido.
+- Peças do pedido com o **Catálogo (padrão) e a Lista da Nova venda**, o mesmo card (com o custo), todas as peças alcançáveis (antes só 6), inclusive as sem estoque.
+- **Carrinho do pedido** com barra de itens e total e resumo com quantidade, como na venda.
+- **Rascunho** no aparelho: sair e voltar oferece "Continuar de onde parou" ou "Começar de novo".
+- **Confira e salve editável:** trocar a variação (cor/tamanho) do item, quantidade e custo, com subtotal e total ao vivo.
+
+### Compras — depois do pedido
+- Mensagem ao fornecedor no WhatsApp **descritiva**: produto, cor, tamanho, referência, quantidade, valor e total, no mesmo formato do comprovante.
+- **Ficha do pedido** com os itens completos; cards de pedido (nº, fornecedor, itens/peças, total, status) e de fornecedor no novo estilo.
+- Relatório de compras mostra também os pedidos **enviados** (selo "A receber") e tocar abre a ficha.
+- Receber pedido: acrescentar ou remover parcela **divide o total sozinho** (R$ 96 em 2 = 48 + 48).
+
+### Produtos, Vendas e Clientes
+- Produtos abre no **Catálogo** e segue a Nova venda (mesma alternância, mesmo assistente por categoria, mesmo card na Lista).
+- Alternância Lista | Catálogo da Nova venda com **contraste AA** no tema escuro.
+- Clientes: **Editar** com ícone e **"Cliente desde"** na ficha.
+
+### Testes
+- E2E estáveis: `busca-paginacao` (debounce da busca e tela anterior ainda na tela), canário de arrastar do Início (ordem salva carregada depois), specs de Compras e Pessoas sem depender de posição.
+
+## [1.11.0] - 2026-12-02
+
+Aprimoramentos gerais da nota de voz de 01/12 (noite), módulo a módulo (plano `docs/planos/aprimoramentos-geral-2026-12-01/`). **1 migração** (só acréscimo, expand): `20261202130000_horario-comercial`. OpenAPI MINOR (compatível): `GET /financeiro/lancamentos/{id}/origem`, `GET`/`PUT /empresa/horario-comercial`, parâmetros `situacao` e `data` em `/financeiro/contas-a-receber`, campos opcionais novos. ADR 022.
+
+### Formulários e teclado (app inteiro)
+- O campo tocado fica **sempre visível acima do teclado**, inclusive ao tocar de novo num campo já focado (antes, "nem sempre").
+- **Sem barra de senhas, cartões e endereços** do teclado fora do login (Entrar continua sugerindo usuário e senha).
+- Placeholder nunca maior que o texto digitado (os campos de dinheiro tinham placeholder enorme).
+- A tecla de ação do teclado (**Enter**) fecha o teclado nos campos de uma linha.
+- Tocar no **ícone do calendário** abre o seletor de data.
+
+### Produtos
+- Passo "Custos diferentes por variação" **cabe na tela** de 360 px.
+- Markup mostrado como **100 %** (o "%" ao lado do número, fora do rótulo).
+- Folha da variação: **Ajuste de estoque** logo depois do saldo; **QR code** antes do **Histórico**, que é o último; "Mexer no estoque" virou "Ajuste de estoque".
+- As 4 ações de Produtos **numa linha**, do tamanho das de Vendas; botões do custo da variação inteiros.
+- **Abaixo do mínimo** com o **mesmo card da Nova venda** (tamanho, cor, mínimo e selo de estoque).
+- **Corrigido:** produto com 3º eixo (ex.: Modelagem Slim/Plus) entrava sempre com a 1ª modelagem ao vender pelo Catálogo — a API não devolvia os eixos de cada variação. Agora o Catálogo pergunta a modelagem e o carrinho a mostra.
+
+### Vendas
+- A Nova venda **abre no Catálogo**; a Lista fica a um toque.
+- Desconto: botões **Nenhum · % · R$** sem ícones repetidos; o campo mostra "%" ou "R$".
+- Comprovante no WhatsApp: o "?" no título era um emoji recente que aparelhos antigos não mostram (📋 no lugar); **cada item em bloco próprio** (nome em negrito; cor · tamanho · qtd × preço; subtotal) e total em negrito.
+- **Parcelas automáticas:** ao acrescentar ou remover uma forma de pagamento, o total é dividido igualmente (R$ 100 em 3 = 33,33 + 33,33 + 33,34).
+
+### Financeiro
+- Contas a pagar mostram **"Pedido N · Fornecedor X"** e a parcela (1/2).
+- Tocar numa conta abre o **detalhe da origem**: pedido de compra (fornecedor, itens com cor/tamanho/qtd/valor, todas as parcelas), venda (cliente, itens, pagamentos) ou conta manual.
+- Contas a receber: **A receber | Recebidas**; as **vendas** aparecem em Recebidas (à vista já recebidas), por mês.
+
+### Pessoas e Configurações
+- **Horário comercial** da empresa (Configurações › Horário comercial), padrão segunda a sábado, 9h às 17h.
+- **Aviso no ícone de Pessoas**: no expediente sem entrada batida ("bata seu ponto") e a partir de 15 min antes do fim do expediente do dia sem saída ("lembre de marcar a saída").
+
+### Testes
+- E2E `venda-aviso-estoque` (VN-A4) media a duração do toast somando dois relógios e reprovava no Windows; agora mede num relógio só (limites iguais).
+
 ## [1.10.0] - 2026-12-01
 
 Aprimoramentos de Produtos e de Vendas das notas de voz de 01/12. **3 migrações** (só acréscimos, expand): `20261201120000_produtos-modelagem-custo-sku`, `20261201130000_medidas-tamanho`, `20261201140000_valores-eixo-codigo`. OpenAPI MINOR (compatível). ADR 020.

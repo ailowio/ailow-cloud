@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Button, Group, Stack, Text, TextInput } from '@mantine/core';
-import { IconAlertTriangle, IconSearch } from '@tabler/icons-react';
+import { Button, Group, Stack, Text, TextInput, UnstyledButton } from '@mantine/core';
+import { IconAlertTriangle, IconChevronRight, IconSearch } from '@tabler/icons-react';
 import type { ContaAPagar } from '@ailow/shared';
 import type { Api } from '../../api/endpoints';
 import { EstadoVazio, Valor } from '../../componentes';
@@ -10,8 +10,9 @@ import { ITENS_POR_PAGINA, camposDaConta } from '../../lib/campos-busca-listas';
 import { useTextoComEspera } from '../../lib/useBuscaNoServidor';
 import { formatarData } from '../../lib/datas';
 import { Carregando, ErroCarregar, useCarregar } from '../estados';
+import { DetalheConta } from './DetalheConta';
 import { EstornarModal, PagarModal } from './Modais';
-import { SITUACOES, rotuloSituacao } from './rotulos';
+import { SITUACOES, rotuloParcelaDaConta, rotuloSituacao, tituloDaConta } from './rotulos';
 
 const SEM_CONTAS: ContaAPagar[] = [];
 
@@ -44,12 +45,13 @@ export function ContasAPagar({ api, aoNovaDespesa, lado = 'pagar' }: { api: Api;
   const { carga, recarregar, tentarDeNovo } = useCarregar(() => (lado === 'receber' ? api.contasAReceber() : api.contasAPagar()));
   const [pagando, setPagando] = useState<ContaAPagar | null>(null);
   const [cancelando, setCancelando] = useState<ContaAPagar | null>(null);
+  const [vendo, setVendo] = useState<ContaAPagar | null>(null);
   const [texto, setTexto] = useState('');
   const busca = useTextoComEspera(texto);
   // A API entrega todas as contas em aberto (sem corte): busca ampla e paginação no cliente.
   const todas = carga.fase === 'pronto' ? carga.dados.contas : SEM_CONTAS;
   const filtradas = useMemo(
-    () => filtrarPorBusca(todas, busca, (c) => camposDaConta(c, rotuloSituacao(c.situacao))),
+    () => filtrarPorBusca(todas, busca, (c) => camposDaConta({ ...c, descricao: tituloDaConta(c) }, rotuloSituacao(c.situacao))),
     [todas, busca],
   );
   const pag = usePaginacao(filtradas, ITENS_POR_PAGINA);
@@ -110,20 +112,34 @@ export function ContasAPagar({ api, aoNovaDespesa, lado = 'pagar' }: { api: Api;
             </Group>
             {doGrupo.map((c) => (
               <Stack key={c.id} gap="xs" p="md" className="ailow-cartao">
-                <Text fw={650} fz="lg" style={{ overflowWrap: 'anywhere' }}>
-                  {c.descricao ?? 'Conta'}
-                </Text>
-                <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
-                  {c.categoria ? `${c.categoria} · ` : ''}
-                  {t.data} {formatarData(c.vencimento)}
-                </Text>
-                <Text fz="xl">
-                  <Valor centavos={c.valor_centavos} destaque />
-                </Text>
+                {/* S21 · E2/E3: tocar na parcela abre o detalhe do pedido/venda (ou da própria conta). */}
+                <UnstyledButton
+                  onClick={() => setVendo(c)}
+                  aria-label={`Ver detalhes: ${tituloDaConta(c)}`}
+                  data-conta-detalhe
+                  style={{ width: '100%', textAlign: 'left', minHeight: 48 }}
+                >
+                  <Group gap="xs" wrap="nowrap" align="center" justify="space-between">
+                    <Stack gap="xs" style={{ minWidth: 0, flex: 1 }}>
+                      <Text fw={650} fz="lg" data-conta-titulo style={{ overflowWrap: 'anywhere' }}>
+                        {tituloDaConta(c)}
+                      </Text>
+                      <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+                        {c.categoria ? `${c.categoria} · ` : ''}
+                        {rotuloParcelaDaConta(c) ? `${rotuloParcelaDaConta(c)} · ` : ''}
+                        {t.data} {formatarData(c.vencimento)}
+                      </Text>
+                      <Text fz="xl">
+                        <Valor centavos={c.valor_centavos} destaque />
+                      </Text>
+                    </Stack>
+                    <IconChevronRight size={22} aria-hidden style={{ flexShrink: 0 }} />
+                  </Group>
+                </UnstyledButton>
                 <Button h={48} onClick={() => setPagando(c)}>
                   {t.baixar}
                 </Button>
-                <Button h={48} variant="default" onClick={() => setCancelando(c)} aria-label={`Cancelar conta ${c.descricao ?? ''}`}>
+                <Button h={48} variant="default" onClick={() => setCancelando(c)} aria-label={`Cancelar conta ${tituloDaConta(c)}`}>
                   Cancelar conta
                 </Button>
               </Stack>
@@ -134,12 +150,13 @@ export function ContasAPagar({ api, aoNovaDespesa, lado = 'pagar' }: { api: Api;
 
       <Paginacao pagina={pag.pagina} totalPaginas={pag.totalPaginas} aoMudar={pag.irPara} />
 
+      {vendo && <DetalheConta api={api} contaId={vendo.id} titulo={tituloDaConta(vendo)} aoFechar={() => setVendo(null)} />}
       {pagando && <PagarModal api={api} conta={pagando} recebimento={lado === 'receber'} aoFechar={fechar} aoPago={fechar} />}
       {cancelando && (
         <EstornarModal
           api={api}
           titulo="Cancelar esta conta?"
-          alvo={{ id: cancelando.id, descricao: cancelando.descricao ?? 'Conta', valor_centavos: cancelando.valor_centavos }}
+          alvo={{ id: cancelando.id, descricao: tituloDaConta(cancelando), valor_centavos: cancelando.valor_centavos }}
           aoFechar={fechar}
           aoEstornado={fechar}
         />

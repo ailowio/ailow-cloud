@@ -79,6 +79,7 @@ async function abrirProdutos(page: Page, tema: 'dark' | 'light' = 'dark') {
   await page.addInitScript((t) => localStorage.setItem('mantine-color-scheme-value', t), tema);
   await abrirInicio(page);
   await page.getByRole('button', { name: 'Produtos' }).first().click();
+  await page.locator('label', { hasText: 'Lista' }).click(); // D-G12/B8: Produtos abre em Catálogo
   await expect(page.getByLabel('Buscar produto')).toBeVisible();
 }
 
@@ -108,7 +109,7 @@ async function semSobra(page: Page, seletor: string) {
   }, seletor);
 }
 
-async function tresColunasAlvos48(grade: Locator, esperados: number) {
+async function tresColunasAlvos48(grade: Locator, esperados: number, colunas = 3) {
   const botoes = grade.getByRole('button');
   expect(await botoes.count()).toBe(esperados);
   const caixas = [];
@@ -119,7 +120,7 @@ async function tresColunasAlvos48(grade: Locator, esperados: number) {
     caixas.push(c as { x: number; y: number; width: number; height: number });
   }
   const naPrimeiraLinha = caixas.filter((c) => Math.abs(c.y - caixas[0]!.y) < 4).length;
-  expect(naPrimeiraLinha, 'colunas da grade').toBe(Math.min(3, esperados));
+  expect(naPrimeiraLinha, 'colunas da grade').toBe(Math.min(colunas, esperados));
   for (const c of caixas) {
     expect(c.width).toBeGreaterThanOrEqual(48);
     expect(c.height).toBeGreaterThanOrEqual(48);
@@ -127,14 +128,14 @@ async function tresColunasAlvos48(grade: Locator, esperados: number) {
 }
 
 for (const tema of ['dark', 'light'] as const) {
-  // D-P8 (PR08): 4 ações (a 4ª, Gerenciar produtos, cai na 2ª linha das 3 colunas).
-  test(`Produtos (Dono, tema ${tema}): menu em ícones com 4 ações, 3 colunas, alvos ≥ 48 px, sem overflow nem rolagem de página; o pop-up também`, async ({ page }) => {
+  // D-P8 (PR08): 4 ações. D-G12/B7: a grade de Produtos passou de 3 colunas/2 linhas para 4 colunas numa linha (o pop-up segue em 3).
+  test(`Produtos (Dono, tema ${tema}): menu em ícones com 4 ações, 4 colunas, alvos ≥ 48 px, sem overflow nem rolagem de página; o pop-up também`, async ({ page }) => {
     const api = await entrarComoDono(page);
     const m = await montarProduto(api, sufixoUnico());
     await abrirProdutos(page, tema);
     const grade = page.locator('[data-grade-acoes]').first();
     await expect(grade).toBeVisible();
-    await tresColunasAlvos48(grade, 4);
+    await tresColunasAlvos48(grade, 4, 4); // D-G12/B7
     expect(await grade.locator('svg').count(), 'um ícone por ação').toBeGreaterThanOrEqual(4);
     for (const nome of ['Novo produto', 'Etiquetas']) await expect(grade.getByRole('button', { name: nome })).toBeVisible();
     expect(await semSobra(page, '[data-grade-acoes]')).toEqual({ grade: 0, documento: 0, paginaRola: false, itens: 0, fora: 0 });

@@ -5,6 +5,7 @@ import { GradeAcoes } from '../../componentes/GradeAcoes';
 import { useSairDoAssistente, useVoltar } from '../../componentes/navegacao';
 import { Moldura } from '../Moldura';
 import { ContasAPagar } from './ContasAPagar';
+import { ContasAReceber } from './ContasAReceber';
 import { NovaDespesa } from './NovaDespesa';
 import { Relatorio } from './Relatorio';
 
@@ -80,7 +81,7 @@ export function Financeiro(props: { api: Api; aoVoltar: () => void }) {
         />
       )}
       {secao === 'contas' && <ContasAPagar api={props.api} aoNovaDespesa={() => navigate(ROTAS.despesa)} />}
-      {secao === 'receber' && <ContasAPagar api={props.api} lado="receber" aoNovaDespesa={() => navigate(ROTAS.receita)} />}
+      {secao === 'receber' && <ContasAReceber api={props.api} aoNovaReceita={() => navigate(ROTAS.receita)} />}
       {secao === 'relatorio' && <Relatorio api={props.api} />}
     </Moldura>
   );

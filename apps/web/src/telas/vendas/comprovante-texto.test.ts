@@ -14,8 +14,9 @@ const venda = {
 describe('textoDaVenda (comprovante do WhatsApp, compartilhado entre Comprovante e DetalheVenda)', () => {
   it('traz tamanho, cor, desconto, total e forma de pagamento', () => {
     const t = textoDaVenda(venda);
-    expect(t).toContain('2× Vestido');
-    expect(t).toContain('Tamanho: M · Cor: Azul');
+    // D-G12/C3-C4: formato novo do item (nome em negrito; "cor · tamanho · qtd × preço").
+    expect(t).toContain('*Vestido*');
+    expect(t).toContain('Azul · M · 2 × R$ 90,00');
     expect(t).toContain('Desconto: -R$');
     expect(t).toContain('Pix');
     expect(t).toContain('Agradecemos a preferência!');
