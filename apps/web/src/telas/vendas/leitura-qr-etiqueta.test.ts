@@ -11,7 +11,7 @@ const ESCALA = 6;
 function imagem(matriz: boolean[][] | null, modulos = 25): ImageData {
   const lado = ((matriz?.length ?? modulos) + BORDA_QR * 2) * ESCALA;
   const data = new Uint8ClampedArray(lado * lado * 4).fill(255);
-  matriz?.forEach((linha, y) =>
+  matriz?.forEach((linha, y) => {
     linha.forEach((escuro, x) => {
       if (!escuro) return;
       for (let dy = 0; dy < ESCALA; dy += 1)
@@ -21,8 +21,8 @@ function imagem(matriz: boolean[][] | null, modulos = 25): ImageData {
           data[i + 1] = 0;
           data[i + 2] = 0;
         }
-    }),
-  );
+    });
+  });
   return { data, width: lado, height: lado, colorSpace: 'srgb' } as unknown as ImageData;
 }
 
