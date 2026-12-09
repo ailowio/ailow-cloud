@@ -26,9 +26,10 @@ const FONTES_DO_APARELHO: FontesDoDetector = {
 export async function criarDetectorQr(fontes: FontesDoDetector = FONTES_DO_APARELHO): Promise<DetectorDeCodigo> {
   const Nativo = fontes.nativo();
   if (Nativo) {
-    const formatos = await (Nativo.getSupportedFormats?.() ?? Promise.resolve([] as readonly string[])).catch(
-      () => [] as readonly string[],
-    );
+    // Promise.resolve().then: um getSupportedFormats que lança de forma síncrona também cai no .catch.
+    const formatos = await Promise.resolve()
+      .then(() => Nativo.getSupportedFormats?.() ?? [])
+      .catch(() => [] as readonly string[]);
     if (formatos.includes('qr_code')) return new Nativo({ formats: ['qr_code'] });
   }
   return fontes.carregarZxing();

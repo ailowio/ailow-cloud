@@ -47,6 +47,15 @@ describe('criarDetectorQr: escolhe o leitor de QR', () => {
     expect(await quemLe(fontes(nativoQueLe('falha')))).toBe('zxing');
   });
 
+  it('usa o ZXing quando o nativo lança ao listar os formatos (síncrono)', async () => {
+    const nativo = class {
+      static getSupportedFormats = () => {
+        throw new Error('sync');
+      };
+    } as unknown as ConstrutorNativo;
+    expect(await quemLe(fontes(nativo))).toBe('zxing');
+  });
+
   it('usa o ZXing quando não há leitor nativo (Safari do iPhone)', async () => {
     expect(await quemLe(fontes(undefined))).toBe('zxing');
   });
