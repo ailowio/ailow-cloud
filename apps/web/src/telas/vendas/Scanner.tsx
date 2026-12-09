@@ -31,7 +31,7 @@ export function Scanner(props: { aoCodigo: (codigo: string) => void; aoFechar: (
       setPreparando(false);
     };
     void (async () => {
-      if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) return falhar(SEM_CAMERA);
+      if (!navigator.mediaDevices?.getUserMedia) return falhar(SEM_CAMERA);
       let detector: DetectorDeCodigo;
       try {
         detector = await criarDetectorQr();
@@ -74,7 +74,7 @@ export function Scanner(props: { aoCodigo: (codigo: string) => void; aoFechar: (
       ) : (
         <>
           {preparando && (
-            <Group gap="xs" justify="center">
+            <Group gap="xs" justify="center" role="status" aria-live="polite">
               <Loader size="sm" />
               <Text>Preparando a câmera…</Text>
             </Group>
