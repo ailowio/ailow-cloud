@@ -2,6 +2,17 @@
 
 Formato [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/). A primeira versão publicada foi a `v1.0.0` (S14).
 
+## [1.14.0] - 2026-12-09
+
+Leitor de QR no iPhone. Sem migração; OpenAPI sem mudança. ADR 023. Dependência nova: `barcode-detector` 3.2.5 (+ `zxing-wasm` 3.1.8).
+
+### Vendas
+- **Escanear funciona no iPhone:** sem leitor nativo (Safari), o app usa o ZXing em WebAssembly, baixado do próprio Ailow na 1ª vez e guardado no aparelho. Android continua com o leitor nativo.
+- Tela do leitor mostra "Preparando a câmera…" e avisa quando o leitor não carrega (sem internet na 1ª vez), oferecendo Buscar.
+
+### Qualidade
+- E2E também no WebKit (motor do Safari) para nova venda, receber compra, ponto, cancelar venda e o leitor de QR.
+
 ## [1.13.0] - 2026-12-02
 
 Fecho da nota de voz de 01/12 e pedidos de 02/12. **1 migração** (só acréscimo, expand): `20261202150000_clientes-dados-extras`. OpenAPI MINOR (compatível): `GET /cep/{cep}` e campos opcionais do cliente. ADR 021. Interface nova: ViaCEP (só o CEP sai do sistema).

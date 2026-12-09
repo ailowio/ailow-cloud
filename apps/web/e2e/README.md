@@ -2,6 +2,13 @@
 
 Rodar: `npm run e2e -w @ailow/web` com `dev:db`, `dev:api` e `dev:web` no ar, ou `bash scripts/e2e.sh` (stack efêmera, Docker). Um arquivo: `npm run e2e -w @ailow/web -- paginacao-360`.
 
+## WebKit (motor do Safari)
+
+O projeto `webkit` roda os 4 fluxos críticos e o `leitor-qr` (ver `playwright.config.ts`). Na 1ª vez:
+`npx playwright install webkit`. Só WebKit: `npm run e2e -w @ailow/web -- --project=webkit`.
+No Windows o WebKit do Playwright não tem `canvas.captureStream`/`navigator.mediaDevices`: o `leitor-qr` é pulado
+com o motivo escrito e roda no CI (Linux). WebKit do Playwright não é o iPhone: o aceite do leitor é no aparelho.
+
 ## Limite de login (SEC-07) e a suíte inteira numa rodada
 - A API limita as rotas de senha a 10 por minuto por IP; cada teste faz login, então a suíte passava disso e exigia pausas de 65 s.
 - Escolha: subir a API de teste com `LOGIN_RATE_MAX=100000` (variável que já existe em `apps/api/src/config.ts`). Em `scripts/e2e.sh` isso já vem de `scripts/lib/ambiente-efemero.sh` (CI); em `npm run dev:api` (`apps/api/scripts/dev-api.ts`, que recusa produção) passou a ser o padrão, sobrescrevível (`LOGIN_RATE_MAX=10` restaura o limite real).
