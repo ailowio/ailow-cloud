@@ -102,7 +102,9 @@ jobs:
   e2e:
     name: e2e
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # 30 (era 20): o job leva ~12 min, mas a instalação do Chromium + WebKit com --with-deps (apt) já levou 12 min
+    # num runner lento (PR #88) e estourou o limite antes de a suíte acabar.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
