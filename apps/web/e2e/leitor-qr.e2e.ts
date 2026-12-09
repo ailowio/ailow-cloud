@@ -20,7 +20,13 @@ async function cameraFalsaComQr(page: Page, texto: string): Promise<void> {
     const borda = 4;
     const lado = (matriz.length + borda * 2) * escala;
     if (!navigator.mediaDevices) Object.defineProperty(navigator, 'mediaDevices', { value: {}, configurable: true });
-    navigator.mediaDevices.getUserMedia = async () => {
+    // Em contexto seguro (127.0.0.1, como no CI) o WebKit tem MediaDevices próprio e ignora a atribuição na instância:
+    // a troca tem de ser no protótipo, senão o app abre a câmera real (inexistente no CI) e o teste falha.
+    const alvo =
+      typeof MediaDevices === 'function' && navigator.mediaDevices instanceof MediaDevices
+        ? MediaDevices.prototype
+        : navigator.mediaDevices;
+    alvo.getUserMedia = async () => {
       const tela = document.createElement('canvas');
       tela.width = lado;
       tela.height = lado;
