@@ -7,7 +7,7 @@
 #   bash scripts/e2e.sh            # os 4 fluxos: nova venda (RNF-04), receber compra, ponto, cancelar venda
 #   E2E_CANARIO=1 bash scripts/e2e.sh   # depois dos 4 fluxos, prova que o E2E reprova (L-0006): refaz a venda com
 #                                       # limite de 1 toque e EXIGE falha; se passar, o script falha.
-# Variáveis: PORTA_API, PORTA_PG, PORTA_WEB. Na 1ª vez local: npx playwright install chromium-headless-shell
+# Variáveis: PORTA_API, PORTA_PG, PORTA_WEB. Na 1ª vez local: npx playwright install chromium-headless-shell webkit
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -43,7 +43,7 @@ curl -fs "http://127.0.0.1:${PORTA_WEB}/health" >/dev/null # prova que app e API
 export E2E_BASE_URL="http://127.0.0.1:${PORTA_WEB}"
 export E2E_EMAIL="dono@contrato.test" E2E_SENHA="${CONTRATO_SENHA}"
 
-echo "== Playwright: nova venda, receber compra, ponto, cancelar venda"
+echo "== Playwright: suíte no Chromium; fluxos críticos e leitor de QR também no WebKit"
 npm run e2e -w @ailow/web
 
 if [ "${E2E_CANARIO:-0}" = "1" ]; then
