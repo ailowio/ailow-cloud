@@ -15,7 +15,7 @@ WebKit bug 281848): no iPhone a venda caía para a busca manual. Escopo decidido
 1. `barcode-detector@3.2.5` (ponyfill da Barcode Detection API sobre ZXing-C++ em WebAssembly, `zxing-wasm@3.1.8`;
    MIT; release de 24/11/2026), versões exatas, usado **só** quando o leitor nativo não lê `qr_code`.
 2. Carregado por `import()` dinâmico (`zxing-qr.ts`): quem tem nativo não baixa nada.
-3. O `zxing_reader.wasm` (~924 KB) é servido do nosso domínio em `/assets/` (via `?url` do Vite +
+3. O `zxing_reader.wasm` (~946 kB (924 KiB; 415 kB com gzip)) é servido do nosso domínio em `/assets/` (via `?url` do Vite +
    `prepareZXingModule({ locateFile })`); nunca CDN. O service worker o guarda como os demais estáticos.
 4. E2E no WebKit (Playwright) para os 4 fluxos críticos e o leitor; o aceite final é no iPhone real.
 
@@ -30,5 +30,6 @@ WebKit bug 281848): no iPhone a venda caía para a busca manual. Escopo decidido
 ## Consequências
 
 - +1 dependência direta de runtime (e o `zxing-wasm`); entra na SCA do CI.
-- 1ª leitura no iPhone baixa ~924 KB; depois fica em cache. Sem internet na 1ª vez, a tela avisa e oferece Buscar.
+- 1ª leitura no iPhone baixa ~946 kB (924 KiB; 415 kB com gzip); depois fica em cache. Sem internet na 1ª vez, a tela avisa e oferece Buscar.
 - WebKit do Playwright no Windows não tem `captureStream`: o E2E do leitor no WebKit roda no CI (Linux).
+- Se um dia o app ganhar CSP, o `script-src` precisa de `'wasm-unsafe-eval'` para o ZXing; hoje o nginx não envia CSP.
