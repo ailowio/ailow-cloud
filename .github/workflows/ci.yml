@@ -95,9 +95,9 @@ jobs:
       - name: k6 smoke
         run: bash scripts/carga.sh smoke
 
-  # S13c (TEST-*, RNF-04/05): E2E em navegador real (Chromium 360×640; WebKit nos 4 fluxos e no leitor de QR) dos 4 fluxos críticos — nova venda (≤ 8 toques),
-  # receber compra, ponto, cancelar venda — contra a stack efêmera de scripts/e2e.sh (Postgres em contêiner, API e web
-  # construídos, segredos descartáveis). E2E_CANARIO=1 refaz a venda com limite de 1 toque e EXIGE que reprove (L-0006).
+  # S13c (TEST-*, RNF-04/05): E2E em navegador real (Chromium 360×640; o WebKit roda os mesmos fluxos e o leitor
+  # de QR). Fluxos críticos: nova venda (≤ 8 toques), receber compra, ponto, cancelar venda — contra a stack
+  # efêmera de scripts/e2e.sh (Postgres em contêiner, API e web construídos, segredos descartáveis). E2E_CANARIO=1 refaz a venda com limite de 1 toque e EXIGE que reprove (L-0006).
   # Ainda NÃO é check obrigatório (proteção da branch é decisão do Pedro na S14).
   e2e:
     name: e2e
